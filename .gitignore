@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+backups/
+pic/
+*.sql
+*.sqlite
+*.db
+*.log
+.DS_Store
+Thumbs.db
+!schema.sql

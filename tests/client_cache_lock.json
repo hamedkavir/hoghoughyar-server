@@ -1,0 +1,217 @@
+{
+ "_note": "این فایل را دستی ویرایش نکنید؛ پس از تغییر فایل کلاینت، ?v= را در payslip-online.html بالا ببرید و «node tests/update_cache_lock.js» را اجرا کنید (راهنما: AGENTS.md).",
+ "files": {
+  "css/browser-compat.css": {
+   "v": 116,
+   "sha256": "e038aed0f0833fdb"
+  },
+  "css/theme.css": {
+   "v": 136,
+   "sha256": "261fe34849b23aa8"
+  },
+  "js/auth/permissions.js": {
+   "v": 111,
+   "sha256": "4297b43ce1f1a9d2"
+  },
+  "js/auth/session.js": {
+   "v": 131,
+   "sha256": "8e32a34b55e9a075"
+  },
+  "js/auth/users-admin.js": {
+   "v": 120,
+   "sha256": "f51e2575c2486335"
+  },
+  "js/core/api.js": {
+   "v": 132,
+   "sha256": "264daf3cf94b51a8"
+  },
+  "js/core/boot.js": {
+   "v": 111,
+   "sha256": "4469d7413826b44c"
+  },
+  "js/core/connection.js": {
+   "v": 111,
+   "sha256": "6a6635572ce6f752"
+  },
+  "js/core/dialogs.js": {
+   "v": 120,
+   "sha256": "a130eecbfe39c7b2"
+  },
+  "js/core/excel.js": {
+   "v": 111,
+   "sha256": "3e19421005c412e0"
+  },
+  "js/core/person-picker.js": {
+   "v": 124,
+   "sha256": "cfc1c8171dc894c3"
+  },
+  "js/core/state.js": {
+   "v": 111,
+   "sha256": "659c7a19831161c6"
+  },
+  "js/core/util.js": {
+   "v": 121,
+   "sha256": "04e7103d8084c765"
+  },
+  "js/core/workspace.js": {
+   "v": 128,
+   "sha256": "21d60e8a688c6c34"
+  },
+  "js/core/xlsx-loader.js": {
+   "v": 111,
+   "sha256": "77bab542dac16b56"
+  },
+  "js/dashboard/dashboard.js": {
+   "v": 128,
+   "sha256": "803036296300ed98"
+  },
+  "js/inventory/goods.js": {
+   "v": 120,
+   "sha256": "2e75760e1ed3d62e"
+  },
+  "js/inventory/inventory.js": {
+   "v": 123,
+   "sha256": "9fe57ead12f78584"
+  },
+  "js/loans/advances.js": {
+   "v": 124,
+   "sha256": "531c8c6bc5d3fc6a"
+  },
+  "js/loans/emdad.js": {
+   "v": 124,
+   "sha256": "2aebc3cf31f787a9"
+  },
+  "js/loans/loan-queue.js": {
+   "v": 128,
+   "sha256": "95c6e86a97376eb1"
+  },
+  "js/loans/loan-receipts.js": {
+   "v": 117,
+   "sha256": "3fa9ff1447f64485"
+  },
+  "js/loans/loans.js": {
+   "v": 129,
+   "sha256": "ad49d9623afe9efe"
+  },
+  "js/loans/mehr.js": {
+   "v": 129,
+   "sha256": "252ed1ed0626964f"
+  },
+  "js/loans/vefagh.js": {
+   "v": 129,
+   "sha256": "9d779fe9d6aff810"
+  },
+  "js/modules/cheques-banks.js": {
+   "v": 124,
+   "sha256": "2e2fcda04134dc1d"
+  },
+  "js/modules/deceased.js": {
+   "v": 121,
+   "sha256": "9cc59870ab6463f8"
+  },
+  "js/modules/insurance.js": {
+   "v": 123,
+   "sha256": "bf2ebd42e20fb2d7"
+  },
+  "js/modules/life.js": {
+   "v": 121,
+   "sha256": "7f267fe9137a5d32"
+  },
+  "js/modules/monthly-changes.js": {
+   "v": 123,
+   "sha256": "bf0857add8192e0b"
+  },
+  "js/modules/schools.js": {
+   "v": 124,
+   "sha256": "97a901da637de400"
+  },
+  "js/modules/services.js": {
+   "v": 124,
+   "sha256": "ff1c0e6f4ea6ee24"
+  },
+  "js/modules/status-history.js": {
+   "v": 120,
+   "sha256": "2fd29ab5a1627f59"
+  },
+  "js/payslip/import.js": {
+   "v": 111,
+   "sha256": "9eeecb1d28c2e4db"
+  },
+  "js/payslip/parse.js": {
+   "v": 111,
+   "sha256": "f23c258c652bc488"
+  },
+  "js/payslip/periods.js": {
+   "v": 120,
+   "sha256": "d2a35e314c0f4b22"
+  },
+  "js/payslip/sheet.js": {
+   "v": 123,
+   "sha256": "c3c076830bac65b5"
+  },
+  "js/personnel/personnel.js": {
+   "v": 132,
+   "sha256": "bda350f4d756e608"
+  },
+  "js/personnel/photos.js": {
+   "v": 111,
+   "sha256": "b25d88078feb13dc"
+  },
+  "js/personnel/profile.js": {
+   "v": 131,
+   "sha256": "e84c4225461757fc"
+  },
+  "js/print/batch.js": {
+   "v": 117,
+   "sha256": "1d3faafc586c22e7"
+  },
+  "js/print/form-designer.js": {
+   "v": 124,
+   "sha256": "2032473fa45483cb"
+  },
+  "js/print/forms.js": {
+   "v": 126,
+   "sha256": "86a65725d6eeaa44"
+  },
+  "js/reports/closings.js": {
+   "v": 123,
+   "sha256": "fe7d5f0e8cbda233"
+  },
+  "js/reports/reports.js": {
+   "v": 128,
+   "sha256": "a13b724ee408893e"
+  },
+  "js/settings/admin-tools.js": {
+   "v": 120,
+   "sha256": "7f251f85fb088cab"
+  },
+  "js/settings/backup.js": {
+   "v": 123,
+   "sha256": "6faada829404b90d"
+  },
+  "js/settings/header.js": {
+   "v": 117,
+   "sha256": "442da70b5051d0f5"
+  },
+  "js/ui/appearance.js": {
+   "v": 117,
+   "sha256": "4194f44d4c43f87e"
+  },
+  "js/ui/dialog.js": {
+   "v": 117,
+   "sha256": "4fd51570d3f6089e"
+  },
+  "js/ui/nav.js": {
+   "v": 138,
+   "sha256": "7a1ac8ffbe31fe39"
+  },
+  "js/ui/shortcuts.js": {
+   "v": 117,
+   "sha256": "4d591816d85b2c13"
+  },
+  "js/ui/sidebar.js": {
+   "v": 119,
+   "sha256": "94a4fbb0628c757d"
+  }
+ }
+}
