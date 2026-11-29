@@ -44,7 +44,30 @@ function plDraw(){
     +`<div class="dz-sec"><h3>فیلد دلخواه جدید (متنی)</h3><div class="wk-acts"><input id="plNewLabel" placeholder="عنوان فیلد، مثلاً «نام همسر»" maxlength="60" class="u-maxw260"><select id="plNewSec">${PL_FSECS.map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("")}</select><button class="btn" data-pl="add">+ افزودن فیلد</button></div></div>
     <div class="wk-acts u-mt12"><button class="btn btn-main" data-pl="save">ذخیرهٔ ظاهر صفحه</button><button class="btn btn-blue" data-pl="savedef" title="چیدمان فعلی به‌عنوان پیش‌فرض شما ذخیره می‌شود">ذخیره به‌عنوان پیش‌فرض</button><button class="btn" data-pl="usedef" title="چیدمان ذخیره‌شده به‌عنوان پیش‌فرض را اعمال می‌کند">اعمال پیش‌فرض ذخیره‌شده</button><span class="sp"></span><button class="btn btn-del" data-pl="reset">حالت اولیهٔ برنامه</button></div>`;
 }
-function renderPageEditor(){if(!$("#plCard"))return;plLoad();plDraw()}
+function renderPageEditor(){if(!$("#plCard"))return;plLoad();plDraw();wlDraw()}
+/* ---- ظاهر صفحه‌های دیگر (غیر از فرم پرسنلی): فهرست صفحه‌ها با وضعیت چیدمان؛ ویرایش با همان موتور WKL داخل خود صفحه ---- */
+const WL_LIST=[["dashboard","داشبورد"],["vefagh","وام وفاق"],["loanform","ثبت وام"],["advance","مساعده"],["goods","فروش کالا"],["services","درخواست نامه"],["emdad","وام امداد"],["mehr","وام مهر"],["cheque","صدور چک"],["changes","ثبت و گزارش تغییرات"],["life","بیمه عمر"],["insurance","بیمه تکمیلی"],["loans","گزارش وام"],["reports","گزارش‌های مالی"],["closing","بستن فایل حقوق"],["import","ورود اطلاعات"],["statushistory","تغییر وضعیت"],["deceased","فوت‌شدگان"],["schools","مدارس"],["institutions","موسسات"],["inventory","انبار"],["dcodes","کدهای کسر"],["banks","بانک‌ها"]];
+function wlDraw(){
+  const B=$("#wlBody");if(!B)return;
+  const pl=FS().pageLayout||{};
+  B.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>صفحه</th><th>وضعیت چیدمان</th><th></th></tr></thead><tbody>${WL_LIST.map(([pg,nm])=>`<tr><td>${esc(nm)}</td><td>${pl[pg]?"سفارشی":"پیش‌فرض"}</td><td><div class="wk-tbl-act"><button class="btn" data-wlgo="${pg}">ویرایش چیدمان</button>${pl[pg]?`<button class="btn" data-wlreset="${pg}">بازنشانی</button>`:""}</div></td></tr>`).join("")}</tbody></table></div>`;
+}
+(function(){
+  const C=$("#wlCard");if(!C)return;
+  C.addEventListener("click",e=>{
+    const g=e.target.closest("[data-wlgo]"),r=e.target.closest("[data-wlreset]");
+    if(!(app.user&&app.user.isAdmin)){if(g||r)showAlert("تغییر ظاهر صفحه‌ها فقط برای مدیر سیستم مجاز است.");return}
+    if(g){
+      const pg=g.dataset.wlgo,needPerson=WK_PAGES.includes(pg)&&!curCode();
+      if(!needPerson){wklState.edit[pg]=true;wklState.draft[pg]=JSON.parse(JSON.stringify(wklCur(pg)))}
+      showPage(pg);
+      if(needPerson)showAlert("برای دیدن کارت‌های این صفحه، ابتدا یک نفر را انتخاب کنید؛ سپس دکمهٔ «ظاهر صفحه» را بزنید.");
+    }else if(r){
+      const pg=r.dataset.wlreset;
+      showConfirm("چیدمان این صفحه به حالت اولیه برگردد؟",async()=>{const o={...(FS().pageLayout||{})};delete o[pg];if(await dzPut({pageLayout:o},"به حالت اولیه برگشت.")){wklState.edit[pg]=false;delete wklState.draft[pg];wlDraw();if(wklObs[pg])wklApply(pg)}});
+    }
+  });
+})();
 (function(){
   const C=$("#plCard");if(!C)return;
   const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};

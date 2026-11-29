@@ -4,6 +4,7 @@
 psModule("modules/services");
 /* =============================== موسسات (خدمات) =============================== */
 app.inst={items:[],groups:[],cur:null};app.sv={insts:[],list:[],cur:null,net:null};
+app.wk.sall={from:"",to:"",inst:"",q:"",items:[]};   // تب «نامه‌های همهٔ افراد»
 const EMP_LBL={all:"همه",active:"شاغل",retired:"بازنشسته"},REP_LBL={repeat:"تکرار",no_repeat:"عدم تکرار"};
 const instRows=()=>{
   const q=(app.inst.q||"").trim(),cur=app.inst.cur;
@@ -73,7 +74,9 @@ const svInst=()=>app.sv.insts.find(x=>x.id===+val("sv-inst"));
 async function renderServices(selId){
   const root=$("#wk-services"),p=app.wk.person;
   try{app.sv.insts=(await api("GET","/api/institutions")).items}catch(e){showAlert(e.message);app.sv.insts=[]}
-  if(!p){root.innerHTML=pbar("services")+emptyMsg("برای ثبت درخواست خدمات، ابتدا یک نفر را انتخاب کنید.");bindPbar("services",root);return}
+  if(wkTab("services")==="rep"){root.innerHTML=pageTabs("services")+svAllHTML();svAllLoad();return}
+  if(!p){root.innerHTML=pageTabs("services")+pbar("services")+emptyMsg("برای ثبت درخواست خدمات، ابتدا یک نفر را انتخاب کنید.");bindPbar("services",root);return}
+  if(!selId&&app.wk.svOpen){selId=app.wk.svOpen}app.wk.svOpen=0;   // «باز کردن» از تب همهٔ افراد
   let list=[],netR=null;
   try{list=(await api("GET","/api/services/by-person/"+enc(p.code))).items}catch(e){showAlert(e.message)}
   try{netR=await api("GET","/api/services/net/"+enc(p.code))}catch(e){}
@@ -85,7 +88,7 @@ async function renderServices(selId){
   const first=cur?acts.find(x=>x.id===cur.institutionId):acts[0];
   const R=cur||{letterNumber:"",requestDate:todayJalali(),requestTime:new Date().toTimeString().slice(0,5),institutionId:first?first.id:"",showNet:false,netAmount:app.sv.net,showAmount:false,amount:0,showVisit:false,visitDate:"",letterText:first?first.letterText:"",footerText:first?first.footerText:"",notes:""};
   const chk=(id,on,tx)=>`<label class="c u-flex u-gap6 u-ai-center u-m0"><input type="checkbox" id="${id}"${on?" checked":""}>${tx}</label>`;
-  root.innerHTML=pbar("services")+`
+  root.innerHTML=pageTabs("services")+pbar("services")+`
   <div class="card"><h2><svg class="i"><use href="#i-file"/></svg>${cur?"ویرایش درخواست خدمات":"درخواست خدمات"} برای ${esc(pname(p))} <span class="badge b-blue">${cur?"شمارهٔ نامه "+faId(esc(cur.letterNumber)):"شماره پس از ذخیره"}</span></h2>
     ${acts.length?"":`<div class="pf-msg u-bg-amber-soft u-c-amber-ink u-mb12">هنوز موسسهٔ فعالی تعریف نشده است؛ از «تعریف موسسات و نامه‌ها» اضافه کنید.</div>`}
     <div id="sv-warn"></div>
@@ -158,13 +161,61 @@ async function saveService(){
   if(cur){await api("PUT","/api/services/"+cur.id,body);return cur.id}
   return (await api("POST","/api/services",body)).id;
 }
-function printService(r){
-  const p=app.wk.person;if(!r||!p)return;
+function printService(r,person){
+  const p=person||app.wk.person;if(!r||!p)return;
   printDoc("نامهٔ خدمات — "+pname(p),()=>docService(p,r),"service",true,true);
+}
+/* ---- نامه‌های همهٔ افراد: فیلتر تاریخ/موسسه، جست‌وجوی بدون Enter، چاپ هر نامه، باز کردن در تب ثبت و خروجی اکسل ---- */
+function svAllHTML(){
+  const a=app.wk.sall;
+  return `<div class="card u-mt14"><h2><svg class="i"><use href="#i-users"/></svg>نامه‌های همهٔ افراد (فیلتر و گزارش)</h2>
+  <div class="fgrid">
+    <label class="f">از تاریخ درخواست<input id="sa-from" class="ltr" placeholder="1405/07/01" value="${esc(a.from)}"></label>
+    <label class="f">تا تاریخ درخواست<input id="sa-to" class="ltr" placeholder="1405/07/30" value="${esc(a.to)}"></label>
+    <label class="f span2">موسسه / شرکت<select id="sa-inst"><option value="">همهٔ موسسات</option>${app.sv.insts.map(x=>`<option value="${x.id}"${String(a.inst)===String(x.id)?" selected":""}>${faId(x.id)}${x.letterCode?" (کد نامه "+faId(esc(x.letterCode))+")":""} — ${esc(x.name)}</option>`).join("")}</select></label>
+    <label class="f span2">جست‌وجو (کد پرسنلی، نام، شمارهٔ نامه، نام موسسه)<input id="sa-q" type="search" autocomplete="off" placeholder="هنگام تایپ جست‌وجو می‌شود؛ Enter لازم نیست" value="${esc(a.q)}"></label>
+  </div>
+  <div class="wk-acts"><button class="btn btn-main" data-act="sa-filter">اعمال فیلتر</button><span class="sp"></span>
+    <button class="btn btn-blue" data-act="sa-xlsx">خروجی اکسل</button></div>
+  <div id="sa-body" class="u-mt12"><div class="hint" role="status">در حال بارگذاری…</div></div></div>`;
+}
+function readSaFilter(){
+  const a=app.wk.sall,re=/^\d{4}\/\d{2}\/\d{2}$/;
+  const f=lat(val("sa-from")).trim(),t=lat(val("sa-to")).trim();
+  if((f&&!re.test(f))||(t&&!re.test(t)))throw new Error("تاریخ‌ها را به‌صورت 1405/07/01 وارد کنید.");
+  a.from=f;a.to=t;a.inst=val("sa-inst");a.q=val("sa-q").trim();a.page=1;
+}
+const saQs=a=>[a.from&&`from=${enc(a.from)}`,a.to&&`to=${enc(a.to)}`,a.inst&&`institutionId=${enc(a.inst)}`,a.q&&`q=${enc(a.q)}`].filter(Boolean).join("&");
+const saUrl=(a,more)=>"/api/services?"+[saQs(a),more].filter(Boolean).join("&");
+async function svAllLoad(){
+  const a=app.wk.sall,body=$("#sa-body");if(!body)return;
+  let r;
+  try{r=await api("GET",saUrl(a,`page=${a.page||1}&pageSize=${a.size||50}`))}catch(e){body.innerHTML=`<div class="hint u-c-red-ink" role="alert">${esc(e.message)}</div>`;return}
+  if(r.total&&r.page>r.pages){a.page=r.pages;return svAllLoad()}
+  a.items=r.items;a.meta=r;
+  body.innerHTML=r.total?`<div class="wk-sum u-m0b10"><div>تعداد نامه<b>${faId(r.total)}</b></div></div>${pagerHTML("sa",a.meta)}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>شمارهٔ نامه</th><th>تاریخ درخواست</th><th>کد پرسنلی</th><th>نام و نام خانوادگی</th><th>وضعیت شغلی</th><th>کد موسسه</th><th>نام موسسه یا شرکت</th><th>ثبت‌کننده</th><th></th></tr></thead><tbody>
+    ${a.items.map(x=>`<tr><td>${faId(esc(x.letterNumber))}</td><td>${faId(esc(x.requestDate))}</td><td>${faId(esc(x.code))}</td><td>${esc((x.firstName+" "+x.lastName).trim()||"—")}</td><td>${esc(x.personStatus||"—")}</td><td>${faId(x.institutionId)}</td><td>${esc(x.institutionName)}</td><td>${esc(x.createdBy)}</td>
+      <td><div class="wk-tbl-act"><button class="btn" data-act="sa-print" data-id="${x.id}">چاپ</button><button class="btn" data-act="sa-open" data-code="${esc(x.code)}" data-id="${x.id}">باز کردن</button></div></td></tr>`).join("")}</tbody></table></div>${pagerHTML("sa",a.meta)}`
+    :`<div class="hint">نامه‌ای با این فیلتر پیدا نشد.</div>`;
+}
+// مشخصات لازم برای چاپ نامه از روی خود ردیف فهرست (بدون نیاز به انتخاب فرد)
+const svRowPerson=x=>({code:x.code,firstName:x.firstName,lastName:x.lastName,nationalId:x.nationalId,mobile:x.mobile,status:x.personStatus});
+async function svExport(){
+  const items=(await api("GET",saUrl(app.wk.sall,"all=1"))).items;
+  if(!items.length){showAlert("نامه‌ای برای خروجی در فهرست نیست.");return}
+  const H=["شمارهٔ نامه","تاریخ درخواست","ساعت","پرسنلی","کد ملی","نام","نام خانوادگی","وضعیت (شاغل/بازنشسته)","کد موسسه","نام موسسه یا شرکت","عنوان نامه","خالص دریافتی","مبلغ","تاریخ مراجعه","توضیحات","نام کاربر"];
+  const rows=items.map(x=>[x.letterNumber,x.requestDate,x.requestTime||"",String(x.code),String(x.nationalId||""),x.firstName,x.lastName,x.personStatus||"",x.institutionId,x.institutionName,x.letterTitle||"",x.showNet&&x.netAmount!=null?x.netAmount:"",x.showAmount?x.amount:"",x.showVisit?x.visitDate:"",x.notes||"",x.createdBy||""]);
+  await xlsxExport(`nameh-${todayJalali().replace(/\//g,"-")}.xlsx`,"نامه‌های درخواست خدمات",H,rows,[10,14,8,12,14,14,18,16,10,28,24,16,16,14,28,16]);
 }
 async function svAction(b){
   const act=b.dataset.act;
   try{
+    if((act==="sv-save"||act==="sv-saveprint")&&wkTab("services")==="rep")return;   // میان‌بر F4/F5 در تب همهٔ افراد فرمی برای ذخیره ندارد
+    if(act==="sa-filter"){readSaFilter();await svAllLoad();return}
+    if(act==="sa-xlsx"){readSaFilter();await svAllLoad();await svExport();return}
+    if(act==="sa-print"){const x=(app.wk.sall.items||[]).find(i=>i.id===+b.dataset.id);if(x)printService(x,svRowPerson(x));return}
+    if(act==="sa-open"){setWkTab("services","form");app.wk.code=b.dataset.code;app.wk.person=null;app.wk.svOpen=+b.dataset.id;await renderWk("services");return}
     if(act==="sv-new"){app.sv.cur=null;await renderServices();return}
     if(act==="sv-reload"){const inst=svInst();if(inst){$("#sv-text").value=inst.letterText;$("#sv-foot").value=inst.footerText}return}
     if(act==="sv-save"||act==="sv-saveprint"){

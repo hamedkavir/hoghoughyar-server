@@ -29,6 +29,7 @@ function applyUser(){
   $("#ubRole").textContent=u.isAdmin?"مدیر سیستم":"کاربر";
   $("#userBox").hidden=false;
   const pa=$("#btnPersonnelAdd");if(pa)pa.hidden=!u.isAdmin;   // افزودن/حذف دستی پرسنل فقط برای مدیر
+  quickLookSync();   // دکمهٔ «ظاهر» بالای صفحه (فقط با مجوز set_look)
 }
 // پنجرهٔ ورود: آدرس سرور و کلید دسترسی فقط وقتی نشان داده می‌شود که اتصال برقرار نباشد، کلید رد شود یا آدرس هنوز ذخیره نشده باشد
 // نسخهٔ ۱۲۰: پنجرهٔ ورود هم با dlgOpen ثبت می‌شود (role/aria-modal/عنوان، Tab داخل پنجره، بازگشت Focus پس از ورود)؛

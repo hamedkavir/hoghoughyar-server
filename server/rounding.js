@@ -5,7 +5,7 @@ const ROUND_DEFAULTS = {
   roundLoanInst: 1000000,    // قسط وام
   roundAdvance: 1000000,     // مبلغ مساعده
   roundAdvInst: 1000000,     // قسط مساعده
-  roundGoods: 1000000,       // جمع کل درخواست کالا
+  roundGoods: 1000000,       // جمع کل درخواست کالا — از نسخهٔ ۱۴۲ دیگر اعمال نمی‌شود (جمع کالا گرد نمی‌شود)؛ کلید فقط برای سازگاری با تنظیمات ذخیره‌شده می‌ماند
   roundGoodsInst: 1000000,   // قسط کالا
 };
 const ROUND_KEYS = Object.keys(ROUND_DEFAULTS);

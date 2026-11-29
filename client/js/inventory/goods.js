@@ -3,12 +3,13 @@
    بخشی از تفکیک مرحله‌ای app.js (نسخهٔ ۱۱۱): اسکریپت کلاسیک با دامنهٔ سراسری مشترک؛ ترتیب بارگذاری در payslip-online.html مهم است. */
 psModule("inventory/goods");
 /* =========================== درخواست کالا (فروش اقساطی) =========================== */
-app.wk.gform=null;app.wk.editOrder=null;app.wk.grep={from:"",to:"",status:"active",mode:"detail",items:[]};
+app.wk.gform=null;app.wk.editOrder=null;app.wk.grep={from:"",to:"",status:"active",mode:"detail",items:[]};app.wk.gsum={from:"",to:"",status:"active",seq:0};
 const codeKey=s=>lat(s).trim().toLowerCase();
 const availOf=prod=>prod.quantity+(app.wk.editOrder?app.wk.editOrder.items.filter(i=>i.productId===prod.id).reduce((s,i)=>s+i.qty,0):0);
 async function renderGoods(){
   const root=$("#wk-goods"),p=app.wk.person;
   if(wkTab("goods")==="rep"){root.innerHTML=pageTabs("goods")+gdReportHTML();gdReportLoad();return}
+  if(wkTab("goods")==="rec"){root.innerHTML=pageTabs("goods")+gpSumHTML();gpSumLoad();return}
   if(!p){root.innerHTML=pageTabs("goods")+pbar("goods")+emptyMsg("برای ثبت درخواست کالا، ابتدا یک نفر را انتخاب کنید.");bindPbar("goods",root);return}
   let orders=[];
   try{
@@ -77,13 +78,13 @@ function gdSetQty(i,q,live){
 }
 function gdSummary(){
   const el=$("#gd-sum");if(!el)return;
-  const raw=Math.round(app.wk.cart.reduce((sm,c)=>sm+c.qty*c.unitPrice,0)),total=ceilStep(raw,RS().goods);
+  const raw=Math.round(app.wk.cart.reduce((sm,c)=>sm+c.qty*c.unitPrice,0)),total=raw;   // v142: جمع کالا گرد نمی‌شود؛ فقط قسط (RS().goodsInst)
   const down=toNum(val("gd-down")),rem=Math.max(0,total-down);
   const PL=app.wk.cart.length?planLinesC(app.wk.cart,total,Math.min(down,total),RS().goodsInst):{rows:[],n:1,inst:0,last:0};
   // قسط هر کالا در جدول اقلام
   PL.rows.forEach((r,i)=>{const t=$("#gd-ci-"+i);if(t)t.innerHTML=fa(r.pl.inst)+(r.pl.n>1&&Math.round(r.pl.last)!==Math.round(r.pl.inst)?` <small class="hint">(آخر: ${fa(r.pl.last)})</small>`:"")});
   const mixed=new Set(PL.rows.map(r=>r.pl.n)).size>1;
-  el.innerHTML=`<div>جمع کل${total!==raw?` (جمع اقلام ${fa(raw)} + رند)`:""}<b>${fa(total)}</b></div><div>مانده برای تقسیط<b>${fa(rem)}</b></div><div class="big">جمع قسط ماهانه (همهٔ کالاها)<b>${fa(PL.inst)}</b></div>`+
+  el.innerHTML=`<div>جمع کل<b>${fa(total)}</b></div><div>مانده برای تقسیط<b>${fa(rem)}</b></div><div class="big">جمع قسط ماهانه (همهٔ کالاها)<b>${fa(PL.inst)}</b></div>`+
     (PL.n>1?`<div>تعداد ماه‌های اقساط<b>${faId(PL.n)}</b></div><div>قسط ماه آخر (ماه ${faId(PL.n)}ام)<b>${fa(PL.last)}</b></div>`:"")+
     (mixed?`<div class="u-bg-amber-soft u-c-amber-ink">کالاها تعداد اقساط متفاوت دارند؛ پیش‌پرداخت به نسبت مبلغ هر کالا بین کالاها تقسیم می‌شود و قسط هر کالا جداگانه محاسبه شده است.</div>`:"")+
     (down>total?`<div class="u-bg-red-soft u-c-red-ink">پیش‌پرداخت از جمع کل بیشتر است</div>`:"");
@@ -183,6 +184,33 @@ async function gdReportLoad(){
     :`<div class="hint">درخواستی با این فیلتر پیدا نشد.</div>`;
 }
 const ggQs=a=>`status=${enc(a.status)}`+(a.from?`&from=${enc(a.from)}`:"")+(a.to?`&to=${enc(a.to)}`:"")+`&mode=${a.mode==="agg"?"agg":"detail"}`;
+// v143: تخصیص دقیق مبلغ اقلام یک درخواست (BigInt؛ بدون ضرب اعشاری) — آینهٔ server/goodsAmounts.js که گزارش‌های agg/prod از آن می‌گیرند.
+// جمع مبلغ اقلام = مبلغ ثبت‌شدهٔ درخواست (بزرگ‌ترین باقی‌مانده؛ تساوی ← قلم زودتر، چون اقلام با ترتیب id می‌آیند). سفارش قدیمیِ رندشده (فرق بیش از نیم ریال) مثل قبل گرد هر قلم می‌ماند.
+// tests/test_v143.js یکی‌بودن نتیجه با نسخهٔ سرور را روی داده‌های تصادفی قفل می‌کند.
+function gdDec(v){
+  if(v===null||v===undefined)return null;
+  const t=typeof v==="number"?(isFinite(v)?String(v):""):String(v).trim(),m=/^\+?(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(t);
+  if(!m)return null;
+  let d=m[1]+(m[2]||""),s=(m[2]||"").length-(m[3]?parseInt(m[3],10):0);
+  if(s<0){if(-s>40)return null;d+="0".repeat(-s);s=0}
+  return s>40?null:{n:BigInt(d),s};
+}
+function gdOrderAmounts(items,total){
+  const B0=BigInt(0),B2=BigInt(2),P=k=>BigInt("1"+"0".repeat(k)),n=items.length;
+  const parsed=items.map(it=>{const q=gdDec(it.qty),p=gdDec(it.unitPrice);return q&&p?{n:q.n*p.n,s:q.s+p.s}:null});
+  const S=parsed.reduce((mx,r)=>r&&r.s>mx?r.s:mx,0),D=P(S),sc=parsed.map(r=>r?r.n*P(S-r.s):null);
+  const legacy=()=>items.map((it,i)=>sc[i]!==null?Number((B2*sc[i]+D)/(B2*D)):(Math.round(Number(it.qty)*Number(it.unitPrice))||0));
+  if(!n||sc.some(x=>x===null))return legacy();
+  const T=gdDec(total);
+  if(!T||T.n%P(T.s)!==B0)return legacy();
+  const target=T.n/P(T.s),gap=target*D-sc.reduce((a,b)=>a+b,B0);
+  if((gap<B0?-gap:gap)*B2>D)return legacy();
+  const fl=sc.map(x=>x/D),rm=sc.map(x=>x%D),extra=target-fl.reduce((a,b)=>a+b,B0);
+  if(extra<B0||extra>BigInt(n))return legacy();
+  const order=items.map((_,i)=>i).sort((a,b)=>(rm[a]>rm[b]?-1:rm[a]<rm[b]?1:0)||a-b),out=fl.slice();
+  for(let j=0;j<Number(extra);j++)out[order[j]]+=BigInt(1);
+  return out.map(Number);
+}
 async function gdExport(){
   // خروجی همیشه همهٔ نتیجهٔ فیلترشده است (all=1)، نه فقط صفحهٔ جاری؛ تجمیعی از همان GROUP BY سرور می‌آید
   const full=await api("GET","/api/inventory/orders?"+ggQs(app.wk.grep)+"&all=1");
@@ -196,16 +224,62 @@ async function gdExport(){
   // مبالغ سطح درخواست (پیش‌پرداخت، اقساط) فقط در سطر اول هر درخواست آمده تا هنگام جمع زدن دوبار حساب نشود؛ «جمع ردیف» را جمع بزنید.
   const H=["شمارهٔ درخواست","تاریخ","کد پرسنلی","نام و نام خانوادگی","وضعیت (شاغل/بازنشسته)","ردیف","کد کالا","نام کالا","گروه کالا","کد کسر کالا","واحد","تعداد","قیمت واحد","جمع ردیف","پیش‌پرداخت","تعداد اقساط (کل درخواست)","جمع قسط ماهانه","قسط ماه آخر","وضعیت درخواست","توضیحات"];
   const rows=[];
-  items.forEach(o=>o.items.forEach((i,k)=>{
-    const f=k===0;
-    rows.push([String(o.number),o.date,String(o.code),o.name,o.personStatus||"",k+1,String(i.code||""),i.name,i.groupName||"",String(i.deductionCode||""),i.unit,i.qty,i.unitPrice,Math.round(i.qty*i.unitPrice),
-      f?o.downPayment:"",f?o.installments:"",f?o.installmentAmount:"",f?o.lastInstallmentAmount:"",(ST_ORD[o.status]||[o.status])[0],f?(o.notes||""):""]);
-  }));
+  items.forEach(o=>{
+    const am=gdOrderAmounts(o.items,o.total);   // v143: «جمع ردیف» اقلام هر درخواست دقیقاً به مبلغ ثبت‌شدهٔ درخواست می‌رسد (نه گرد جدای هر قلم)
+    o.items.forEach((i,k)=>{
+      const f=k===0;
+      rows.push([String(o.number),o.date,String(o.code),o.name,o.personStatus||"",k+1,String(i.code||""),i.name,i.groupName||"",String(i.deductionCode||""),i.unit,i.qty,i.unitPrice,am[k],
+        f?o.downPayment:"",f?o.installments:"",f?o.installmentAmount:"",f?o.lastInstallmentAmount:"",(ST_ORD[o.status]||[o.status])[0],f?(o.notes||""):""]);
+    });
+  });
   await xlsxExport(`darkhast-kala-${todayJalali().replace(/\//g,"-")}.xlsx`,"اقلام درخواست کالا",H,rows,[16,14,12,22,16,7,12,28,16,14,10,10,16,16,16,12,16,16,12,28]);
+}
+/* ---- خلاصهٔ کالاهای فروش‌رفته (تب سوم): جمع هر کالا بین دو تاریخ + اکسل (v141) ---- */
+const GP_H=["کد کالا","نام کالا","گروه کالا","کد کسر کالا","واحد","تعداد فروش‌رفته","تعداد درخواست","تعداد خریدار","میانگین قیمت واحد","جمع مبلغ"];
+const GP_W=[12,30,20,12,10,16,14,14,18,20];
+const gpRow=r=>[String(r.code||""),r.name,r.groupName||"بدون گروه",String(r.deductionCode||""),r.unit||"",r.qty,r.orders,r.buyers,r.avgPrice,r.total];
+const gpQs=a=>`status=${enc(a.status)}`+(a.from?`&from=${enc(a.from)}`:"")+(a.to?`&to=${enc(a.to)}`:"")+"&mode=prod";
+function gpSumHTML(){
+  const a=app.wk.gsum;
+  return `<div class="card u-mt14"><h2><svg class="i"><use href="#i-box"/></svg>خلاصهٔ کالاهای فروش‌رفته</h2>
+  <div class="fgrid">
+    <label class="f">از تاریخ<input id="gp-from" class="ltr" placeholder="1405/07/01" value="${esc(a.from)}"></label>
+    <label class="f">تا تاریخ<input id="gp-to" class="ltr" placeholder="1405/07/30" value="${esc(a.to)}"></label>
+    <label class="f">وضعیت درخواست<select id="gp-st">${[["active","فعال"],["cancelled","لغوشده"],["all","همه"]].map(([v,t])=>`<option value="${v}"${a.status===v?" selected":""}>${t}</option>`).join("")}</select></label>
+  </div>
+  <div class="wk-acts"><button class="btn btn-main" data-act="gp-filter">اعمال فیلتر</button><span class="sp"></span><button class="btn btn-blue" data-act="gp-xlsx">خروجی اکسل</button></div>
+  <div id="gp-body" class="u-mt12"><div class="hint" role="status">در حال بارگذاری…</div></div></div>`;
+}
+function readGpFilter(){
+  const a=app.wk.gsum,re=/^\d{4}\/\d{2}\/\d{2}$/;
+  const f=lat(val("gp-from")).trim(),t=lat(val("gp-to")).trim();
+  if((f&&!re.test(f))||(t&&!re.test(t)))throw new Error("تاریخ‌ها را به‌صورت 1405/07/01 وارد کنید.");
+  a.from=f;a.to=t;a.status=val("gp-st");
+}
+const gpTable=rows=>`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>کد کالا</th><th>نام کالا</th><th>گروه کالا</th><th>کد کسر</th><th>واحد</th><th>تعداد فروش‌رفته</th><th>تعداد درخواست</th><th>تعداد خریدار</th><th>میانگین قیمت واحد</th><th>جمع مبلغ</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${faId(esc(r.code||"—"))}</td><td class="u-ws-normal u-minw160">${esc(r.name)}</td><td>${esc(r.groupName||"بدون گروه")}</td><td>${faId(esc(r.deductionCode||"—"))}</td><td>${esc(r.unit||"—")}</td><td>${faId(r.qty)}</td><td>${faId(r.orders)}</td><td>${faId(r.buyers)}</td><td class="money">${fa(r.avgPrice)}</td><td class="money">${fa(r.total)}</td></tr>`).join("")}</tbody></table></div>`;
+async function gpSumLoad(){
+  const a=app.wk.gsum,body=$("#gp-body");if(!body)return;
+  const seq=a.seq=(a.seq||0)+1;   // اگر کاربر پشت‌سرهم فیلتر بزند، فقط پاسخ آخرین درخواست نمایش داده می‌شود
+  let r;
+  try{r=await api("GET","/api/inventory/orders?"+gpQs(a))}catch(e){if(seq===a.seq)body.innerHTML=`<div class="hint u-c-red-ink" role="alert">${esc(e.message)}</div>`;return}
+  if(seq!==a.seq)return;
+  if(!r||!Array.isArray(r.rows)){body.innerHTML=`<div class="hint u-c-red-ink" role="alert">پاسخ سرور برای «خلاصهٔ کالا» نامعتبر است؛ احتمالاً نسخهٔ سرور قدیمی‌تر از برنامه است.</div>`;return}
+  body.innerHTML=r.rows.length?`<div class="wk-sum u-m0b10"><div>تعداد انواع کالا<b>${faId(r.sums.products)}</b></div><div>تعداد درخواست<b>${faId(r.sums.count)}</b></div><div>تعداد خریدار<b>${faId(r.sums.persons)}</b></div><div class="big">جمع مبلغ فروش<b>${fa(r.sums.total)}</b></div></div>
+    ${gpTable(r.rows)}
+    <p class="hint u-m-8-0-0">هر ردیف = یک کالا (مرتب بر اساس جمع مبلغ، از زیاد به کم). «جمع مبلغ» = سهم همان کالا از مبلغ ثبت‌شدهٔ درخواست‌ها (اختلاف ریالیِ گرد کردن اعشار در هر درخواست بین اقلام همان درخواست تقسیم می‌شود، پس جمع کل این تب با «جمع کل فروش» تب «کالای همهٔ افراد» برابر است). فقط درخواست‌های قدیمی که جمع‌شان با تنظیم پیشینِ «گرد کردن جمع کالا» رند شده، ممکن است اندکی تفاوت داشته باشند. «تعداد خریدار» = تعداد افراد متفاوت.</p>`
+    :`<div class="hint">کالای فروش‌رفته‌ای با این فیلتر پیدا نشد.</div>`;
+}
+async function gpExport(){
+  const r=await api("GET","/api/inventory/orders?"+gpQs(app.wk.gsum));
+  if(!r||!Array.isArray(r.rows))throw new Error("پاسخ سرور برای «خلاصهٔ کالا» نامعتبر است؛ احتمالاً نسخهٔ سرور قدیمی‌تر از برنامه است.");
+  if(!r.rows.length){showAlert("کالایی برای خروجی در فهرست نیست.");return}
+  await xlsxExport(`kholase-kala-${todayJalali().replace(/\//g,"-")}.xlsx`,"خلاصهٔ کالاهای فروش‌رفته",GP_H,r.rows.map(gpRow),GP_W);
 }
 async function goodsAction(b){
   const act=b.dataset.act;
   try{
+    if((act==="gd-save"||act==="gd-saveprint")&&wkTab("goods")!=="form")return;   // میان‌بر F4/F5 در تب‌های گزارش (فرمی برای ذخیره ندارند) نباید سبدِ مانده را ثبت کند
     if(act==="gd-add"){gdAddLine();return}
     if(act==="gd-rm"){app.wk.cart.splice(+b.dataset.i,1);gdRenderCart();return}
     if(act==="gd-qty"){const i=+b.dataset.i,c=app.wk.cart[i];if(c&&gdSetQty(i,Math.round((c.qty+ +b.dataset.d)*1000)/1000,false))gdRenderCart();return}
@@ -223,6 +297,8 @@ async function goodsAction(b){
     if(act==="gd-del"){showConfirm("این درخواست کالا برای همیشه حذف شود؟ (اگر فعال باشد کالاها به انبار برمی‌گردد.)",async()=>{try{await api("DELETE",`/api/inventory/orders/${b.dataset.id}`);app.wk.editOrder=null;await renderGoods()}catch(e){showAlert(e.message)}});return}
     if(act==="gg-filter"){readGgFilter();await gdReportLoad();return}
     if(act==="gg-xlsx"){readGgFilter();await gdReportLoad();await gdExport();return}
+    if(act==="gp-filter"){readGpFilter();await gpSumLoad();return}
+    if(act==="gp-xlsx"){readGpFilter();await gpSumLoad();await gpExport();return}
     if(act==="gg-open"){setWkTab("goods","form");
       app.wk.code=b.dataset.code;app.wk.person=null;app.wk.cart=[];app.wk.editOrder=null;app.wk.gform=null;
       await renderWk("goods");

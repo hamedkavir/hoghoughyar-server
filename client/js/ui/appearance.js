@@ -56,7 +56,55 @@ function renderLookCard(){
     </div>
     <div class="wk-acts"><button class="btn" type="button" id="lk-reset">بازگشت به ظاهر پیش‌فرض</button></div></div>`;
 }
-function lookChange(patch){const a=Object.assign(apLoad(),patch);apSave(a);applyAppearance(a);renderLookCard()}
-$("#lookCard").addEventListener("click",e=>{const b=e.target.closest("[data-lkacc]");if(b)lookChange({accent:b.dataset.lkacc});if(e.target.id==="lk-reset"){try{localStorage.removeItem("psAppearance")}catch(x){}applyAppearance(Object.assign({},AP_DEF));renderLookCard()}});
+function lookChange(patch){const a=Object.assign(apLoad(),patch);apSave(a);applyAppearance(a);renderLookCard();quickLookRefresh()}
+function lookReset(){try{localStorage.removeItem("psAppearance")}catch(x){}applyAppearance(Object.assign({},AP_DEF));renderLookCard();quickLookRefresh()}
+$("#lookCard").addEventListener("click",e=>{const b=e.target.closest("[data-lkacc]");if(b)lookChange({accent:b.dataset.lkacc});if(e.target.id==="lk-reset")lookReset()});
 $("#lookCard").addEventListener("change",e=>{const id=e.target.id||"";if(!id.startsWith("lk-")||id==="lk-reset")return;const k=id.slice(3);lookChange({[k]:k==="dark"?(e.target.value==="auto"?"auto":e.target.value==="1"):e.target.value})});
+
+/* ---- دکمهٔ «ظاهر» در هدر بالای همهٔ صفحه‌ها (از جمله داشبورد): همان تنظیمات «ظاهر برنامه» با دسترسی سریع ----
+   همان کلید psAppearance در localStorage را می‌خواند/می‌نویسد؛ فقط با مجوز «تنظیمات: ظاهر برنامه» (set_look) دیده می‌شود.
+   روی چاپ اثری ندارد (هدر در چاپ مخفی است). */
+const QL_FONTS=[["small","کوچک"],["normal","متوسط"],["large","بزرگ"],["xlarge","بزرگ‌تر"]],QL_DENS=[["compact","فشرده"],["normal","معمولی"],["comfy","راحت"]],QL_DARK=[["0","روشن"],["1","تیره"],["auto","سیستم"]];
+const qlOpen=()=>{const p=$("#quickLookPop");return !!p&&!p.hidden};
+function quickLookSync(){
+  const b=$("#quickLookBtn"),w=$("#quickLookWrap");if(!b||!w)return;
+  const ok=!!app.user&&canSet("set_look");
+  w.hidden=!ok;b.hidden=!ok;if(!ok)quickLookClose();
+}
+function quickLookClose(focusBtn){
+  const p=$("#quickLookPop"),b=$("#quickLookBtn");if(p)p.hidden=true;
+  if(b){b.setAttribute("aria-expanded","false");if(focusBtn)b.focus()}
+}
+function quickLookDraw(){
+  const pop=$("#quickLookPop");if(!pop)return;
+  const a=apLoad(),dk=a.dark==="auto"?"auto":(a.dark===true||a.dark==="1"?"1":"0");
+  const seg=(attr,list,cur)=>`<div class="ql-seg" role="group">${list.map(([v,tx])=>`<button type="button" data-${attr}="${v}" class="${cur===v?"on":""}" aria-pressed="${cur===v}">${tx}</button>`).join("")}</div>`;
+  pop.innerHTML=`<div class="ql-sec"><b>رنگ اصلی</b><div class="ql-dots">${Object.entries(AP_ACCENTS).map(([k,v])=>`<button type="button" class="ql-dot${a.accent===k?" on":""}" data-qlacc="${k}" title="${esc(v.n)}" aria-label="${esc(v.n)}" aria-pressed="${a.accent===k}" style="background:${v.c}"></button>`).join("")}</div></div>
+    <div class="ql-sec"><b>حالت نمایش</b>${seg("qldark",QL_DARK,dk)}</div>
+    <div class="ql-sec"><b>اندازهٔ نوشته</b>${seg("qlfont",QL_FONTS,a.font)}</div>
+    <div class="ql-sec"><b>فشردگی صفحه</b>${seg("qldens",QL_DENS,a.density)}</div>
+    <div class="ql-foot"><button type="button" class="btn sm" data-qlreset>بازگشت به پیش‌فرض</button><button type="button" class="btn sm" data-qlmore>تنظیمات بیشتر…</button></div>`;
+}
+function quickLookRefresh(){if(qlOpen())quickLookDraw()}
+(function(){
+  const btn=$("#quickLookBtn"),pop=$("#quickLookPop");if(!btn||!pop)return;
+  btn.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(qlOpen()){quickLookClose();return}
+    quickLookDraw();pop.hidden=false;btn.setAttribute("aria-expanded","true");
+  });
+  pop.addEventListener("click",e=>{
+    e.stopPropagation();
+    const g=a=>{const el=e.target.closest("["+a+"]");return el?el.getAttribute(a):null};
+    const acc=g("data-qlacc"),dk=g("data-qldark"),fo=g("data-qlfont"),de=g("data-qldens");
+    if(acc)lookChange({accent:acc});
+    else if(dk!==null)lookChange({dark:dk==="auto"?"auto":dk==="1"});
+    else if(fo)lookChange({font:fo});
+    else if(de)lookChange({density:de});
+    else if(e.target.closest("[data-qlreset]"))lookReset();
+    else if(e.target.closest("[data-qlmore]")){quickLookClose();showPage("settings");settingsTabs("look")}
+  });
+  document.addEventListener("click",()=>{if(qlOpen())quickLookClose()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&qlOpen()){e.stopPropagation();quickLookClose(true)}},true);
+})();
 applyAppearance();renderLookCard();

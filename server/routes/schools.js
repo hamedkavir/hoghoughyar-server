@@ -4,7 +4,7 @@ const { asyncRouter } = require("../asyncRoute");
 const { sendError, isBusinessError } = require("../errors");
 const router = asyncRouter(express);
 const pool = require("../db");
-const { toLatinDigits } = require("../textNormalize");
+const { toLatinDigits, padNid, isNid10 } = require("../textNormalize");
 const { isAccount13 } = require("../bankAccount");
 
 const bad = (res, message, status = 400) => res.status(status).json({ error: "invalid_input", message });
@@ -48,6 +48,7 @@ const sigJSON = (r) => ({
   id: r.id, schoolId: r.school_id, schoolCode: r.school_code, schoolName: r.school_name, schoolGender: r.school_gender, schoolLevel: r.school_level,
   regNo: r.reg_no, letterNo: r.letter_no, reqDate: r.req_date, bankCode: r.bank_code, bankName: r.bank_name, branch: r.branch, account: r.account,
   managerCode: r.manager_code, managerName: r.manager_name, teacherCode: r.teacher_code, teacherName: r.teacher_name, parentsName: r.parents_name,
+  managerNid: r.manager_nid || "", teacherNid: r.teacher_nid || "", parentsNid: r.parents_nid || "",
   notes: r.notes || "", createdBy: r.created_by,
 });
 const SIG_SELECT = `SELECT g.*, s.code AS school_code, s.name AS school_name, s.gender AS school_gender, s.level AS school_level
@@ -64,10 +65,13 @@ async function cleanSig(b, ex) {
     account: digits(b.account) || s.account || "",
     manager_code: digits(b.managerCode).slice(0, 30), manager_name: txt(b.managerName, 200),
     teacher_code: digits(b.teacherCode).slice(0, 30), teacher_name: txt(b.teacherName, 200), parents_name: txt(b.parentsName, 200),
+    manager_nid: padNid(digits(b.managerNid)), teacher_nid: padNid(digits(b.teacherNid)), parents_nid: padNid(digits(b.parentsNid)),   // v154: کد ملی (اختیاری؛ در صورت پر بودن ۱۰ رقم)
     notes: txt(b.notes, 500),
   };
   if (!DATE_OK(o.req_date)) return "تاریخ درخواست باید به شکل ۱۴۰۴/۱۱/۰۶ باشد.";
   if (o.account && !isAccount13(o.account)) return "شمارهٔ حساب باید دقیقاً ۱۳ رقم باشد.";
+  for (const [k, t] of [["manager_nid", "مدیر"], ["teacher_nid", "نمایندهٔ معلمان"], ["parents_nid", "نمایندهٔ انجمن اولیاء"]])
+    if (o[k] && !isNid10(o[k])) return "کد ملی " + t + " باید ۱۰ رقم باشد.";
   if (!o.bank_name) return "نام بانک را وارد کنید.";
   if (!o.manager_name) return "نام مدیر را وارد کنید.";
   if (!o.teacher_name) return "نمایندهٔ معلمان را وارد کنید.";
@@ -78,7 +82,7 @@ async function cleanSig(b, ex) {
   }
   return o;
 }
-const SIG_COLS = ["school_id", "reg_no", "letter_no", "req_date", "bank_code", "bank_name", "branch", "account", "manager_code", "manager_name", "teacher_code", "teacher_name", "parents_name", "notes"];
+const SIG_COLS = ["school_id", "reg_no", "letter_no", "req_date", "bank_code", "bank_name", "branch", "account", "manager_code", "manager_name", "teacher_code", "teacher_name", "parents_name", "manager_nid", "teacher_nid", "parents_nid", "notes"];
 
 router.get("/sig-changes", async (req, res) => {
   try { const [rows] = await pool.query(`${SIG_SELECT} ORDER BY g.req_date DESC, g.id DESC`); res.json({ items: rows.map(sigJSON) }); }
@@ -159,3 +163,4 @@ router.post("/import", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.cleanSig = cleanSig;   // v154: برای آزمون

@@ -15,13 +15,21 @@ async function renderUsers(){
       <td><div class="wk-tbl-act"><button class="btn" data-uact="edit" data-id="${u.id}">ویرایش</button>${app.user&&u.id===app.user.id?"":`<button class="btn btn-del" data-uact="del" data-id="${u.id}">حذف</button>`}</div></td></tr>`).join("")}</tbody></table></div>`;
   }catch(e){$("#us-body").innerHTML=`<div class="hint u-c-red-ink" role="alert">${esc(e.message)}</div>`}
 }
+// دسترسی‌ها در دو گروه: بخش‌های برنامه، و بخش‌های «اتصال و تنظیمات» (settings = همهٔ بخش‌ها و set_* = یک بخش)
+function permGroupHTML(perms){
+  const box=([k,t])=>`<label class="u-minw230"><input type="checkbox" name="perm" value="${esc(k)}"${perms.includes(k)?" checked":""}>${esc(t)}</label>`;
+  const isSet=k=>k==="settings"||k.startsWith("set_");
+  return `<div class="u-mt4"><b class="hint">بخش‌های برنامه</b><div class="radios u-mt4">${PERM_LIST.filter(x=>!isSet(x[0])).map(box).join("")}</div></div>
+    <div class="u-mt8"><b class="hint">اتصال و تنظیمات</b><div class="radios u-mt4">${PERM_LIST.filter(x=>isSet(x[0])).map(box).join("")}</div></div>
+    <p class="hint">«ظاهر صفحه‌ها» (چیدمان کارت‌ها و ستون‌ها برای همهٔ کاربران) و «راه‌اندازی اولیه» فقط برای مدیر سیستم است.</p>`;
+}
 function userDlg(u){
   const perms=u?u.permissions:[];
   const w=openDlg({title:u?"ویرایش کاربر «"+u.username+"»":"کاربر جدید",wide:true,
     html:`<div class="fgrid">${dlgField("نام کاربری","username",u?u.username:"",u?"disabled":'class="ltr"')}${dlgField("نام و نام خانوادگی","fullName",u?u.fullName:"")}${dlgField(u?"رمز جدید (خالی = بدون تغییر)":"رمز عبور (حداقل ۶ نویسه)","password","","type=password autocomplete=new-password")}</div>
     <div class="radios"><label><input type="checkbox" name="isAdmin"${u&&u.isAdmin?" checked":""}> مدیر سیستم (دسترسی کامل + مدیریت کاربران)</label><label><input type="checkbox" name="active"${!u||u.active?" checked":""}> فعال</label></div>
     <div class="u-m-14-0-4 u-flex u-gap8 u-ai-center"><b>دسترسی به بخش‌ها</b><button type="button" class="btn u-p-2-10 u-fs12" data-permall>همه</button><button type="button" class="btn u-p-2-10 u-fs12" data-permnone>هیچ‌کدام</button></div>
-    <div class="radios u-mt4">${PERM_LIST.map(([k,t])=>`<label class="u-minw230"><input type="checkbox" name="perm" value="${k}"${perms.includes(k)?" checked":""}>${t}</label>`).join("")}</div>
+    ${permGroupHTML(perms)}
     <p class="hint">اگر کاربر جدید است، در اولین ورود باید رمز خودش را عوض کند.</p>`,
     onOk:async d=>{
       const body={fullName:dv(d,"fullName"),isAdmin:d.querySelector('[name="isAdmin"]').checked,active:d.querySelector('[name="active"]').checked,

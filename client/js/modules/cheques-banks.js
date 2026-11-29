@@ -262,8 +262,8 @@ $("#bnFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.va
   });
   CH.addEventListener("input",e=>{if(e.target.id==="ch-name")e.target.dataset.auto=""});
   S.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b){svAction(b);return}const r=e.target.closest("tr[data-sid]");if(r)renderServices(+r.dataset.sid)});
-  S.addEventListener("input",e=>{if(e.target.id==="sv-code")svSyncCode();else if(e.target.id==="sv-lcode")svSyncLetterCode()});
-  S.addEventListener("change",e=>{const id=e.target.id;if(id==="sv-inst")svInstChanged();else if(/^sv-show/.test(id))svToggle()});
+  S.addEventListener("input",e=>{if(e.target.id==="sv-code")svSyncCode();else if(e.target.id==="sv-lcode")svSyncLetterCode();else if(e.target.id==="sa-q"){clearTimeout(app._saQT);app._saQT=setTimeout(()=>{try{readSaFilter()}catch(_){return}svAllLoad()},350)}});
+  S.addEventListener("change",e=>{const id=e.target.id;if(id==="sa-inst"){try{readSaFilter()}catch(err){showAlert(err.message);return}svAllLoad();return}if(id==="sv-inst")svInstChanged();else if(/^sv-show/.test(id))svToggle()});
   N.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b){instAction(b);return}const r=e.target.closest("tr[data-iid]");if(r)renderInstitutions(+r.dataset.iid)});
   N.addEventListener("input",e=>{if(e.target.id==="in-q")instFilter()});
   L.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b){loanAction(b.dataset.act,b.dataset.lid);return}const r=e.target.closest("tr[data-lid]");if(r)renderLoan(+r.dataset.lid)});

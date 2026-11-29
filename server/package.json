@@ -1,6 +1,6 @@
 {
   "name": "payslip-server",
-  "version": "138.0.0",
+  "version": "155.0.0",
   "description": "بک‌اند سیستم فیش حقوقی (Express + MySQL)",
   "main": "app.js",
   "type": "commonjs",

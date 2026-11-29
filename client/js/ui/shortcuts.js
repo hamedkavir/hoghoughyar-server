@@ -61,21 +61,33 @@ function scGo(pg){
   if(PAGE_PERM[pg]&&!can(PAGE_PERM[pg])){showAlert("شما به این بخش دسترسی ندارید.");return}
   showPage(pg);
 }
-// ذخیره (save) و ذخیره و چاپ (saveprint) در صفحه‌های ثبت؛ اگر صفحهٔ فعلی از این‌ها نباشد false برمی‌گرداند (رفتار پیش‌فرض مرورگر می‌ماند)
+/* ===== میانبر ذخیره (F4) و ذخیره و چاپ (F5): تنها نقطهٔ تصمیم‌گیری (نسخهٔ ۱۴۲) =====
+   هر صفحه‌ای که واقعاً فرم ذخیره دارد یک ردیف در SC_FORMS دارد:
+     tab()  = تب فعالِ واقعیِ همان صفحه (نه فقط app.page؛ فردِ تب قبلی پس از تغییر تب در app.wk.person می‌ماند)
+     ok     = تب‌هایی که فرم ذخیره دارند (بقیه = گزارش/فهرست/نمایش ← میانبر هیچ کاری نمی‌کند)
+     save / saveprint = Action همان صفحه (null = آن میانبر در این صفحه معنا ندارد)
+   صفحهٔ بدون ردیف (وفاق، بیمه، زندگی، گزارش‌ها، …) و تب بیرون از ok ← scSave مقدار false می‌دهد و رویداد دست‌نخورده می‌ماند
+   (رفتار پیش‌فرض مرورگر، مثلاً F5 = بازخوانی). ماژول‌ها شنوندهٔ جداگانه‌ای برای F4/F5 ندارند و نباید داشته باشند. */
+const scAct=(get,act)=>()=>get()({dataset:{act}});   // Action با تأخیر خوانده می‌شود (ترتیب بارگذاری ماژول‌ها مهم نیست)
+const SC_FORMS={
+  // «ثبت وام»: دو حالت داخلی دارد و هر دو فرم ذخیره‌اند؛ F4 در حالت وام = ذخیره و چاپ اطلاعیهٔ نوبت، در «عملیات وام» (cap) = ذخیرهٔ عملیات
+  loanform:{tab:()=>app.wk.loanTab==="cap"?"cap":"loan",ok:["loan","cap"],
+    save:t=>loanAction(t==="cap"?"cap-save":"notice"),saveprint:t=>loanAction(t==="cap"?"cap-print":"receipt")},
+  goods:{tab:()=>wkTab("goods"),ok:["form"],save:scAct(()=>goodsAction,"gd-save"),saveprint:scAct(()=>goodsAction,"gd-saveprint")},
+  advance:{tab:()=>wkTab("advance"),ok:["form"],save:scAct(()=>advAction,"adv-save"),saveprint:scAct(()=>advAction,"adv-saveprint")},
+  services:{tab:()=>wkTab("services"),ok:["form"],save:scAct(()=>svAction,"sv-save"),saveprint:scAct(()=>svAction,"sv-saveprint")},
+  emdad:{tab:()=>wkTab("emdad"),ok:["form"],save:scAct(()=>emAction,"em-save"),saveprint:scAct(()=>emAction,"em-saveprint")},
+  mehr:{tab:()=>wkTab("mehr"),ok:["form"],save:scAct(()=>mhAction,"mh-save"),saveprint:scAct(()=>mhAction,"mh-saveprint")},
+  cheque:{tab:()=>wkTab("cheque"),ok:["form"],save:scAct(()=>cqAction,"cq-save"),saveprint:scAct(()=>cqAction,"cq-saveprint")},
+  changes:{tab:()=>wkTab("changes"),ok:["form"],save:scAct(()=>chAction,"ch-save"),saveprint:null},   // تغییرات ماهانه: فقط «ذخیره»؛ F5 همان بازخوانی مرورگر
+};
+// ذخیره (save) و ذخیره و چاپ (saveprint): اگر صفحه/تبِ فعلی فرم ذخیره ندارد false برمی‌گرداند (هیچ Action اجرا نمی‌شود و رفتار پیش‌فرض مرورگر می‌ماند)
 function scSave(kind){
-  const P=app.page,has=()=>!!app.wk.person;
-  const A={
-    loanform:()=>loanAction(kind==="save"?(app.wk.loanTab==="cap"?"cap-save":"notice"):(app.wk.loanTab==="cap"?"cap-print":"receipt")),
-    goods:()=>goodsAction({dataset:{act:kind==="save"?"gd-save":"gd-saveprint"}}),
-    advance:()=>advAction({dataset:{act:kind==="save"?"adv-save":"adv-saveprint"}}),
-    services:()=>svAction({dataset:{act:kind==="save"?"sv-save":"sv-saveprint"}}),
-    emdad:()=>emAction({dataset:{act:kind==="save"?"em-save":"em-saveprint"}}),
-    mehr:()=>mhAction({dataset:{act:kind==="save"?"mh-save":"mh-saveprint"}}),
-    cheque:()=>cqAction({dataset:{act:kind==="save"?"cq-save":"cq-saveprint"}}),
-    changes:kind==="save"?()=>chAction({dataset:{act:"ch-save"}}):null,
-  };
-  if(!A[P])return false;
-  if(has())A[P]();
+  const P=app.page,F=Object.prototype.hasOwnProperty.call(SC_FORMS,P)?SC_FORMS[P]:null;
+  if(!F||typeof F[kind]!=="function")return false;
+  const t=F.tab();
+  if(!F.ok.includes(t))return false;
+  if(app.wk.person)F[kind](t);   // تب فرم بدون فرد انتخاب‌شده: همان رفتار قبلی (رویداد بلعیده می‌شود، چیزی ثبت نمی‌شود)
   return true;
 }
 let scCapture=null;   // وقتی کاربر در تنظیمات در حال گرفتن ترکیب کلید است
@@ -184,6 +196,7 @@ function showPage(name){
     if(f!==name)return showPage(f);
   }
   app.page=name;
+  if(WKL_PAGES.includes(name)&&wklObs[name])wklApply(name);   // چیدمان ذخیره‌شدهٔ صفحه‌های ثابت (داشبورد، گزارش وام، …) هنگام نمایش اعمال شود
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="page-"+name));
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.page===name));
   if(name==="dashboard")refreshDashboard();

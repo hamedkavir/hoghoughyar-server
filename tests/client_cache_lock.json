@@ -6,20 +6,20 @@
    "sha256": "e038aed0f0833fdb"
   },
   "css/theme.css": {
-   "v": 136,
-   "sha256": "261fe34849b23aa8"
+   "v": 139,
+   "sha256": "2fe4dc69d42ff195"
   },
   "js/auth/permissions.js": {
-   "v": 111,
-   "sha256": "4297b43ce1f1a9d2"
+   "v": 139,
+   "sha256": "21406dbb67f05b60"
   },
   "js/auth/session.js": {
-   "v": 131,
-   "sha256": "8e32a34b55e9a075"
+   "v": 139,
+   "sha256": "8168d84421073690"
   },
   "js/auth/users-admin.js": {
-   "v": 120,
-   "sha256": "f51e2575c2486335"
+   "v": 139,
+   "sha256": "4a72db948aa4ac18"
   },
   "js/core/api.js": {
    "v": 132,
@@ -42,8 +42,8 @@
    "sha256": "3e19421005c412e0"
   },
   "js/core/person-picker.js": {
-   "v": 124,
-   "sha256": "cfc1c8171dc894c3"
+   "v": 141,
+   "sha256": "3aee681bdb0098a7"
   },
   "js/core/state.js": {
    "v": 111,
@@ -66,16 +66,16 @@
    "sha256": "803036296300ed98"
   },
   "js/inventory/goods.js": {
-   "v": 120,
-   "sha256": "2e75760e1ed3d62e"
+   "v": 143,
+   "sha256": "acd8cd2a21a452c2"
   },
   "js/inventory/inventory.js": {
    "v": 123,
    "sha256": "9fe57ead12f78584"
   },
   "js/loans/advances.js": {
-   "v": 124,
-   "sha256": "531c8c6bc5d3fc6a"
+   "v": 139,
+   "sha256": "ab40547318067d14"
   },
   "js/loans/emdad.js": {
    "v": 124,
@@ -102,8 +102,8 @@
    "sha256": "9d779fe9d6aff810"
   },
   "js/modules/cheques-banks.js": {
-   "v": 124,
-   "sha256": "2e2fcda04134dc1d"
+   "v": 139,
+   "sha256": "523ae296c2b35ee8"
   },
   "js/modules/deceased.js": {
    "v": 121,
@@ -122,12 +122,12 @@
    "sha256": "bf0857add8192e0b"
   },
   "js/modules/schools.js": {
-   "v": 124,
-   "sha256": "97a901da637de400"
+   "v": 155,
+   "sha256": "a3b141ef57715f25"
   },
   "js/modules/services.js": {
-   "v": 124,
-   "sha256": "ff1c0e6f4ea6ee24"
+   "v": 139,
+   "sha256": "f8fc1f6b6dd11a42"
   },
   "js/modules/status-history.js": {
    "v": 120,
@@ -166,12 +166,12 @@
    "sha256": "1d3faafc586c22e7"
   },
   "js/print/form-designer.js": {
-   "v": 124,
-   "sha256": "2032473fa45483cb"
+   "v": 155,
+   "sha256": "192adefe25ebfaa8"
   },
   "js/print/forms.js": {
-   "v": 126,
-   "sha256": "86a65725d6eeaa44"
+   "v": 155,
+   "sha256": "43f7947a5afcbc69"
   },
   "js/reports/closings.js": {
    "v": 123,
@@ -182,8 +182,8 @@
    "sha256": "a13b724ee408893e"
   },
   "js/settings/admin-tools.js": {
-   "v": 120,
-   "sha256": "7f251f85fb088cab"
+   "v": 140,
+   "sha256": "ab54fda506a585a5"
   },
   "js/settings/backup.js": {
    "v": 123,
@@ -194,20 +194,20 @@
    "sha256": "442da70b5051d0f5"
   },
   "js/ui/appearance.js": {
-   "v": 117,
-   "sha256": "4194f44d4c43f87e"
+   "v": 139,
+   "sha256": "ae8311b81055f8ea"
   },
   "js/ui/dialog.js": {
    "v": 117,
    "sha256": "4fd51570d3f6089e"
   },
   "js/ui/nav.js": {
-   "v": 138,
-   "sha256": "7a1ac8ffbe31fe39"
+   "v": 139,
+   "sha256": "c94cb607eba080d5"
   },
   "js/ui/shortcuts.js": {
-   "v": 117,
-   "sha256": "4d591816d85b2c13"
+   "v": 142,
+   "sha256": "4e32b872204f653e"
   },
   "js/ui/sidebar.js": {
    "v": 119,

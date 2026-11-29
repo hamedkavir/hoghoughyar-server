@@ -142,7 +142,11 @@ document.addEventListener("keydown",e=>{if(palIsShortcut(e)){e.preventDefault();
 
 /* ===== ویرایشگر ظاهر صفحه‌های ثبت (مساعده، کالا، وام، ...): ترتیب/پنهان‌کردن کارت‌ها + ترتیب/پنهان‌کردن ستون جدول‌ها =====
    ذخیره در form_settings.pageLayout[page] = {cards:{order,hide}, tables:{کلید:{order,hide}}}؛ کلیدها هش عنوان‌ها هستند. */
-const WKL_PAGES=["advance","goods","loanform","emdad","mehr","cheque","changes","services","life","insurance"];
+const WKL_PAGES=["advance","goods","loanform","emdad","mehr","cheque","changes","services","life","insurance",
+  "dashboard","vefagh","dcodes","statushistory","deceased","schools","institutions","inventory","reports","closing","loans","banks","import"];   // v139: داشبورد و بقیهٔ صفحه‌ها (فرم پرسنلی ویرایشگر جداگانهٔ خودش را دارد)
+const WKL_DEEP=["dashboard"];   // کارت‌های داشبورد داخل شبکه‌های دو ستونه‌اند؛ در این صفحه همهٔ کارت‌های سطح‌بالا (نه تودرتو) مدیریت می‌شوند و «جایگاه»ها با هم عوض می‌شوند
+const wklRoot=pg=>$("#wk-"+pg)||$("#page-"+pg);
+const wklCardEls=(root,pg)=>(WKL_DEEP.includes(pg)?[...root.querySelectorAll(".card")].filter(c=>!c.parentElement.closest(".card")):[...root.children].filter(c=>c.classList.contains("card"))).filter(c=>c.querySelector(":scope>h2"));
 const wklState={edit:{},draft:{}},wklObs={};
 const wklH=t=>{let h=5381;for(const c of String(t))h=((h<<5)+h+c.charCodeAt(0))|0;return "k"+(h>>>0).toString(36)};
 const wklBase=()=>({cards:{order:[],hide:[]},tables:{}});
@@ -157,7 +161,7 @@ function wklSort(els,keys,ord){
 }
 function wklKeys(els){const seen={};return els.map(e=>{let k=wklH(wklText(e));if(seen[k])k+="_"+(++seen[k]);else seen[k]=1;return k})}
 function wklApply(pg){
-  const root=$("#wk-"+pg);if(!root)return;
+  const root=wklRoot(pg);if(!root)return;
   const ob=wklObs[pg];if(ob)ob.disconnect();
   try{wklDo(pg,root)}catch(e){console.warn("wkl",e)}
   if(ob)ob.observe(root,{childList:true,subtree:true});
@@ -167,7 +171,7 @@ function wklDo(pg,root){
   root.querySelectorAll(".wkl-ctl,.wkl-fctl,.wkl-bar").forEach(x=>x.remove());
   root.classList.toggle("wklEdit",ed);
   // کارت‌ها (فرزندان مستقیم که h2 دارند)
-  let cards=[...root.children].filter(c=>c.classList.contains("card")&&c.querySelector(":scope>h2"));
+  let cards=wklCardEls(root,pg);
   cards.forEach(c=>{const h=c.querySelector(":scope>h2");if(h.dataset.wklOrig===undefined)h.dataset.wklOrig=wklText(h)});   // کلید کارت از عنوان اصلی ساخته می‌شود تا با تغییر عنوان، چیدمان ذخیره‌شده از دست نرود
   let keys=wklKeys(cards.map(c=>c.querySelector(":scope>h2")));
   const ord=cards0.order||[];
@@ -231,7 +235,7 @@ function wklDo(pg,root){
 }
 (function(){
   WKL_PAGES.forEach(pg=>{
-    const root=$("#wk-"+pg);if(!root)return;let q=0;
+    const root=wklRoot(pg);if(!root)return;let q=0;
     wklObs[pg]=new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;wklApply(pg)})});
     wklObs[pg].observe(root,{childList:true,subtree:true});
   });
@@ -239,7 +243,7 @@ function wklDo(pg,root){
   const tog=(a,k)=>{const i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1)};
   document.addEventListener("click",async e=>{
     const b=e.target.closest("[data-wkl]");if(!b)return;
-    const root=b.closest("[id^=wk-]");if(!root)return;const pg=root.id.slice(3);if(!WKL_PAGES.includes(pg))return;
+    const root=b.closest("[id^=wk-],section.page[id^=page-]");if(!root)return;const pg=root.id.replace(/^(wk|page)-/,"");if(!WKL_PAGES.includes(pg))return;
     e.preventDefault();e.stopPropagation();
     const a=b.dataset.wkl,k=b.dataset.k,tk=b.dataset.t,gk=b.dataset.g;
     if(!(app.user&&app.user.isAdmin)){showAlert("تغییر ظاهر صفحه‌ها فقط برای مدیر سیستم مجاز است.");return}
@@ -263,7 +267,7 @@ function wklDo(pg,root){
     else if(a==="fshow"){const d=D(),F=FD(d);F.hide=F.hide.filter(x=>x!==k)}
     else if(a==="fs"){const d=D(),F=FD(d),f=root.querySelector(`[data-wkl-fk="${gk}:${k}"]`),cur=F.span[k]||(f&&f.classList.contains("span2")?2:1);F.order=fldKeys();F.span[k]=cur>=4?1:cur+1}
     else if(a==="fn"){const d=D(),F=FD(d),f=root.querySelector(`[data-wkl-fk="${gk}:${k}"]`),n=f&&wklTxtNode(f);ask("تغییر عنوان فیلد",n?n.nodeValue.trim():"",v=>{if(v)F.label[k]=v;else delete F.label[k]});return}
-    else if(a==="ctitle"){const d=D(),h=[...root.children].filter(c=>c.classList.contains("card")&&c.querySelector(":scope>h2")).map(c=>c.querySelector(":scope>h2")).find((x,i)=>curKeys()[i]===k),n=h&&wklTxtNode(h);ask("تغییر عنوان کارت",n?n.nodeValue.trim():"",v=>{if(v)d.titles[k]=v;else delete d.titles[k]});return}
+    else if(a==="ctitle"){const d=D(),h=wklCardEls(root,pg).map(c=>c.querySelector(":scope>h2")).find((x,i)=>curKeys()[i]===k),n=h&&wklTxtNode(h);ask("تغییر عنوان کارت",n?n.nodeValue.trim():"",v=>{if(v)d.titles[k]=v;else delete d.titles[k]});return}
     else if(a==="tn"){const d=D(),T=TD(d),t=root.querySelector(`table[data-wkl-key="${tk}"]`),th=t&&[...t.tHead.rows[0].cells][tblKeys().indexOf(k)],n=th&&wklTxtNode(th);ask("تغییر عنوان ستون",n?n.nodeValue.trim():"",v=>{if(v)T.label[k]=v;else delete T.label[k]});return}
     else if(a==="save"||a==="savedef"){
       const d=D(),pl={...(FS().pageLayout||{}),[pg]:d},o={pageLayout:pl};
@@ -275,11 +279,11 @@ function wklDo(pg,root){
       if(await dzPut({pageLayout:{...(FS().pageLayout||{}),[pg]:sv}},"پیش‌فرض ذخیره‌شده اعمال شد.")){wklState.edit[pg]=false;delete wklState.draft[pg]}
     }
     else if(a==="reset"){
-      showConfirm("چیدمان کارت‌ها و ستون‌های این صفحه به حالت اولیه برگردد؟",async()=>{const o={...(FS().pageLayout||{})};delete o[pg];if(await dzPut({pageLayout:o},"به حالت اولیه برگشت.")){wklState.edit[pg]=false;delete wklState.draft[pg];wklApply(pg);try{await renderWk(pg)}catch(x){}}});
+      showConfirm("چیدمان کارت‌ها و ستون‌های این صفحه به حالت اولیه برگردد؟",async()=>{const o={...(FS().pageLayout||{})};delete o[pg];if(await dzPut({pageLayout:o},"به حالت اولیه برگشت.")){wklState.edit[pg]=false;delete wklState.draft[pg];wklApply(pg);try{if(root.id.startsWith("wk-"))await renderWk(pg)}catch(x){}}});
       return;
     }
     wklApply(pg);
-    if(a==="save"||a==="savedef"||a==="usedef"||a==="done")try{await renderWk(pg)}catch(x){}
+    if(a==="save"||a==="savedef"||a==="usedef"||a==="done")try{if(root.id.startsWith("wk-"))await renderWk(pg)}catch(x){}
   },true);
 })();
 

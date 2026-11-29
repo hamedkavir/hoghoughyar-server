@@ -447,6 +447,10 @@ tr.selrow td{background:var(--blue-soft)}
 .doc{width:132mm;max-width:100%;margin:0 auto;color:#0f172a;font-size:10.5px;line-height:1.6;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .d-head{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:6px;border-bottom:2px solid #1e293b;padding-bottom:5px;position:relative}
 .d-head:after{content:"";position:absolute;right:0;left:0;bottom:-5px;border-bottom:1px solid #cbd5e1}
+/* v149: وقتی چیدمان آزاد فعال است خط‌های زیر سربرگ المان واقعی‌اند (.d-hline) و جای border/:after پیش‌فرض را با همان مختصات می‌گیرند */
+.d-head[data-hl]{border-bottom-color:transparent}.d-head[data-hl]:after{display:none}
+.d-hline{position:absolute;right:0;left:0;height:0;display:block}.d-hline1{bottom:-2px;border-bottom:2px solid #1e293b}.d-hline2{bottom:-5px;border-bottom:1px solid #cbd5e1}
+.d-hline:after{content:"";position:absolute;right:0;left:0}.d-hline1:after{top:-4px;bottom:0}.d-hline2:after{top:0;bottom:-4px}
 .d-r b{display:block;font-size:11.5px}
 .d-r span{font-size:10px;color:#475569}
 .d-c{text-align:center;font-size:9.5px;font-weight:700}
@@ -499,6 +503,7 @@ tr.selrow td{background:var(--blue-soft)}
 #lyDoc.ly-gridbg .doc{background-image:linear-gradient(to right,rgba(37,99,235,.10) 1px,transparent 1px),linear-gradient(to bottom,rgba(37,99,235,.10) 1px,transparent 1px);background-size:5mm 5mm}
 #lyRuler{height:14px;margin:0 auto 4px;background:repeating-linear-gradient(to right,#64748b 0 1px,transparent 1px 10mm),repeating-linear-gradient(to right,#cbd5e1 0 1px,transparent 1px 1mm);background-size:100% 14px,100% 6px;background-repeat:no-repeat;background-position:0 0,0 8px}
 .d-sigimg{margin-top:8px;text-align:left}.d-sigimg img{width:46mm;max-width:100%;display:inline-block}
+.d-sigs>.d-sigimg,.d-fg>.d-sigimg{margin-top:0;text-align:center;align-self:center}   /* v148: تصویر امضا به‌عنوان یک ستون ردیف */
 .cq-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:1150px){.cq-grid{grid-template-columns:1fr}}
 .cq-sec{font-weight:700;font-size:13px;color:#334155;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px dashed var(--line)}.cq-sec:first-of-type{margin-top:0}
 .cq-wrap{max-width:980px}.cq4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px}.cq4 .c2{grid-column:span 2}.cq4 .c3{grid-column:span 3}.cq4 .c4{grid-column:1/-1}.cq4 .f{margin:0}@media(max-width:760px){.cq4{grid-template-columns:repeat(2,minmax(0,1fr))}.cq4 .c3,.cq4 .c4{grid-column:1/-1}}
@@ -507,6 +512,7 @@ tr.selrow td{background:var(--blue-soft)}
 .doc.letter .lt-b{font-weight:700;margin:0}.doc.letter .lt-body{text-align:justify;margin-top:16px}
 .doc.letter .lt-signrow{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;margin-top:70px}
 .doc.letter .lt-sigbox{flex:1;text-align:left}.doc.letter .lt-sig{width:64mm;max-width:100%}.doc.letter .lt-by{text-align:center;font-weight:700;line-height:2;min-width:42mm}.d-cspace{height:14px}
+.d-ctable{margin-top:6px}.d-ctable .d-tbl{width:100%}
 .d-sigs.c1{grid-template-columns:1fr}.d-sigs.c2{grid-template-columns:repeat(2,1fr)}.d-sigs.c5{grid-template-columns:repeat(5,1fr)}.d-sigs.c6{grid-template-columns:repeat(6,1fr)}
 .d-sig.hl{border:1.5px solid #1e293b;background:#fff2b8;color:#111;font-weight:800}
 .d-sig{border:1px solid #cbd5e1;border-radius:8px;min-height:46px;padding:2px 5px;font-size:10px;text-align:center;color:#475569}
@@ -540,6 +546,18 @@ tr.selrow td{background:var(--blue-soft)}
 .d-card{border:1.5px solid #1e5a7a;border-radius:16px;padding:6px 10px 8px;margin-top:8px;page-break-inside:avoid}
 .d-card-t{font-weight:700;font-size:12px;padding-bottom:3px;margin-bottom:6px;border-bottom:1.5px dashed #1aa3d4}
 .d-card .d-fg{margin-top:4px}
+/* v146: اندازهٔ قلمِ تنظیم‌شده در «چیدمان آزاد» (data-fs) به عناصر داخلی هم برسد؛ قبلاً .d-sig، .d-fl b، .d-tbl و ... اندازهٔ ثابت خودشان را داشتند و تنظیم اثری نداشت */
+.doc [data-fs] .d-sig,.doc [data-fs] .d-fl b,.doc .d-fl[data-fs] b,.doc [data-fs] .d-card-t,.doc .d-card[data-fs] .d-card-t,.doc [data-fs] .d-tbl,.doc [data-fs] .d-note,.doc [data-fs] .d-r b,.doc .d-r[data-fs] b,.doc [data-fs] .d-l,.doc .d-head[data-fs] .d-l,.doc [data-fs] .d-c,.doc .d-head[data-fs] .d-c,.doc [data-fs] .d-foot,.doc [data-fs] .d-stamp,.doc [data-fs] .d-sec h3,.doc .d-sec[data-fs] h3,.doc [data-fs] .d-hl,.doc [data-fs] .d-amt{font-size:inherit}
+.doc [data-fs] .d-fl small,.doc .d-fl[data-fs] small,.doc [data-fs] .d-r span,.doc .d-r[data-fs] span{font-size:.8em}
+.doc [data-fs] .d-amt b{font-size:1.15em}
+#lyGuidesBox{position:fixed;inset:0;pointer-events:none;z-index:99998}#lyGuidesBox i{position:fixed;background:#ec4899;opacity:.9}#lyGuidesBox i.eq{background:#2563eb}
+#lyPrev{position:fixed;inset:0;z-index:99990;background:#e2e8f0;display:flex;flex-direction:column}#lyPrev[hidden]{display:none}
+#lyPrev .lyp-bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+#lyPrev .lyp-body{flex:1;display:flex;min-height:0}#lyPrev .lyp-side{width:280px;overflow:auto;padding:10px;background:var(--card);border-inline-end:1px solid var(--line)}
+#lyPrev .lyp-page{flex:1;overflow:auto;padding:18px}#lypDoc{margin:0 auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.2);padding:6mm}#lypDoc .lyp-hit{outline:3px solid #ef4444;outline-offset:2px}
+#lypDoc .lyp-brk{position:absolute;left:-6mm;right:-6mm;border-top:2px dashed #ef4444;pointer-events:none;z-index:5}#lypDoc .lyp-brk span{position:absolute;right:6px;top:-18px;background:#ef4444;color:#fff;font-size:10px;padding:1px 8px;border-radius:6px}
+position:fixed;z-index:99999;pointer-events:none;background:#0f172a;color:#fff;font-size:11px;padding:2px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}#lyDoc .ly-hov{outline:1.5px dashed #2563eb;outline-offset:1px}#lyTools .ly-ol>div[hidden]{display:none}#lyTools .ly-diff{margin:2px 0;padding-inline-start:18px;font-size:12px}
+#lyTools .ly-ol{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:2px;margin-top:4px}#lyTools .ly-ol>div{display:flex;gap:4px;align-items:center;margin:1px 0}#lyTools .ly-ol>div.on{background:rgba(37,99,235,.16);border-radius:6px}#lyTools .ly-ol .btn{padding:1px 8px;font-size:12px}#lyTools summary.lyh{cursor:pointer}
 .d-fl.sl{display:flex;gap:6px;align-items:baseline;border:none;background:none;padding:8px 0 0}
 .d-fl.sl small{display:inline;font-size:11px;color:#111;font-weight:600;white-space:nowrap}.d-fl.sl small::after{content:":"}
 .d-fl.sl b{flex:1;border-bottom:1px dotted #444;min-height:20px}
@@ -821,7 +839,7 @@ button.dh-chip{border:0;color:inherit;cursor:pointer;font:inherit;font-size:12.5
 </style>
 <link rel="preload" href="./fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./css/theme.css?v=136">
+<link rel="stylesheet" href="./css/theme.css?v=139">
 <link rel="stylesheet" href="./css/browser-compat.css?v=116">
 <!-- حالت تیره پیش از نمایش صفحه اعمال می‌شود (بدون چشمک صفحهٔ روشن)؛ منطق کامل: js/ui/appearance.js -->
 <script>(function(){try{var a=JSON.parse(localStorage.getItem("psAppearance")||"{}"),d=a.dark===true||(a.dark==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("ui-dark")}catch(e){}})();</script>
@@ -954,6 +972,7 @@ button.dh-chip{border:0;color:inherit;cursor:pointer;font:inherit;font-size:12.5
       <div class="t">
         <h1 id="pageTitle">داشبورد مدیریتی</h1>
         </div>
+      <div class="ql-wrap" id="quickLookWrap" hidden><button id="quickLookBtn" class="ql-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="quickLookPop" title="تغییر سریع ظاهر برنامه (رنگ، حالت تیره، اندازه)" hidden><svg class="i"><use href="#i-gear"/></svg><span>ظاهر</span></button><div id="quickLookPop" class="ql-pop" role="group" aria-label="تغییر سریع ظاهر برنامه" hidden></div></div>
       <div class="period-badge"><span>دورهٔ فعال:</span><select id="periodSelect" aria-label="دورهٔ فعال"></select></div>
     </header>
 
@@ -1184,9 +1203,9 @@ button.dh-chip{border:0;color:inherit;cursor:pointer;font:inherit;font-size:12.5
       <div class="ly-bar"><b id="lyTitle"></b><span style="flex:1"></span>
         <label class="u-fs12" >نمای صفحه <input type="range" min="50" max="160" value="100" data-lyz style="vertical-align:middle;width:110px"></label>
         <label class="u-fs12" ><input type="checkbox" data-lyguides> نمایش مرز بخش‌ها</label>
-        <label class="u-fs12" >شبکهٔ چسبندگی <select data-lysnap><option value="0">بدون</option><option value="1">۱ میلی‌متر</option><option value="2">۲ میلی‌متر</option><option value="5">۵ میلی‌متر</option></select></label><label class="u-fs12" ><input type="checkbox" data-lygrid> خطوط شبکه</label>
-        <button class="btn" data-ly="addtext"><svg class="i ci" aria-hidden="true"><use href="#i-plus"/></svg> متن</button><button class="btn" data-ly="addbox"><svg class="i ci" aria-hidden="true"><use href="#i-frame"/></svg> کادر</button><button class="btn" data-ly="addimg"><svg class="i ci" aria-hidden="true"><use href="#i-image"/></svg> تصویر</button><input type="file" id="lyImgFile" accept="image/png,image/jpeg" hidden><button class="btn" data-ly="addline"><svg class="i ci" aria-hidden="true"><use href="#i-minus"/></svg> خط</button><button class="btn" data-ly="addspace"><svg class="i ci" aria-hidden="true"><use href="#i-spacing"/></svg> فاصله</button><button class="btn" data-ly="undo"><svg class="i ci" aria-hidden="true"><use href="#i-undo"/></svg> بازگشت</button><button class="btn" data-ly="redo"><svg class="i ci" aria-hidden="true"><use href="#i-redo"/></svg> تکرار</button><label class="u-fs12" ><input type="checkbox" data-lyruler> خط‌کش</label>
-        <button class="btn btn-main" data-ly="save">ذخیرهٔ چیدمان و متن‌ها</button><button class="btn" data-ly="reset">پیش‌فرض</button><button class="btn" data-ly="close">بستن</button></div>
+        <label class="u-fs12" >شبکهٔ چسبندگی <select data-lysnap><option value="0">بدون</option><option value="1">۱ میلی‌متر</option><option value="2">۲ میلی‌متر</option><option value="5">۵ میلی‌متر</option></select></label><label class="u-fs12" ><input type="checkbox" data-lygrid> خطوط شبکه</label><label class="u-fs12" ><input type="checkbox" data-lyguide checked> راهنمای هوشمند</label>
+        <button class="btn" data-ly="addtext"><svg class="i ci" aria-hidden="true"><use href="#i-plus"/></svg> متن</button><button class="btn" data-ly="addtable"><svg class="i ci" aria-hidden="true"><use href="#i-frame"/></svg> جدول</button><button class="btn" data-ly="addbox"><svg class="i ci" aria-hidden="true"><use href="#i-frame"/></svg> کادر</button><button class="btn" data-ly="addimg"><svg class="i ci" aria-hidden="true"><use href="#i-image"/></svg> تصویر</button><input type="file" id="lyImgFile" accept="image/png,image/jpeg" hidden><button class="btn" data-ly="addline"><svg class="i ci" aria-hidden="true"><use href="#i-minus"/></svg> خط</button><select class="inp u-fs12" data-lyblock aria-label="بلوک آماده"><option value="">+ بلوک آماده…</option><option value="stamp">کادر مهر</option><option value="sign">محل امضا</option><option value="note">کادر توضیحات</option><option value="head">عنوان بخش</option><option value="dp">تاریخ و محل</option></select><button class="btn" data-ly="addspace"><svg class="i ci" aria-hidden="true"><use href="#i-spacing"/></svg> فاصله</button><button class="btn" data-ly="undo"><svg class="i ci" aria-hidden="true"><use href="#i-undo"/></svg> بازگشت</button><button class="btn" data-ly="redo"><svg class="i ci" aria-hidden="true"><use href="#i-redo"/></svg> تکرار</button><label class="u-fs12" ><input type="checkbox" data-lyruler> خط‌کش</label>
+        <button class="btn" data-ly="preview">پیش‌نمایش چاپ</button><button class="btn btn-main" data-ly="save">ذخیرهٔ چیدمان و متن‌ها</button><button class="btn" data-ly="reset">پیش‌فرض</button><button class="btn" data-ly="close">بستن</button></div>
       <div class="ly-body">
         <div id="lyTools"></div>
         <div id="lyCanvas" class="ly-canvas"><div id="lyDoc"></div>
@@ -1306,6 +1325,11 @@ button.dh-chip{border:0;color:inherit;cursor:pointer;font:inherit;font-size:12.5
           <p class="sub">ترتیب و نمایش بخش‌ها (مثلاً «وضعیت مالی» را بالای «اطلاعات استخدامی» بگذارید)، ترتیب و نمایش هر فیلد، عرض دو ستونی، انتقال فیلد به بخش دیگر و افزودن فیلد دلخواه. برای همهٔ کاربران اعمال می‌شود.</p>
           <div id="plBody"></div>
         </div>
+        <div class="card" id="wlCard" data-sg="pages">
+          <h2><svg class="i"><use href="#i-list"/></svg>ظاهر صفحه‌ها — داشبورد و بقیهٔ صفحه‌ها</h2>
+          <p class="sub">ترتیب و پنهان‌کردن کارت‌ها، ترتیب/پنهان‌کردن/تغییر عنوان ستون جدول‌ها و فیلدهای فرم هر صفحه. «ویرایش چیدمان» همان صفحه را در حالت ویرایش باز می‌کند؛ بعد از «ذخیرهٔ ظاهر صفحه» برای همهٔ کاربران اعمال می‌شود. صفحه‌هایی که با انتخاب یک نفر باز می‌شوند (مثل مساعده)، ابتدا باید فرد انتخاب شده باشد تا کارت‌هایشان دیده شود.</p>
+          <div id="wlBody"></div>
+        </div>
         <div class="card" id="sgCard" data-sg="forms">
           <h2><svg class="i"><use href="#i-print"/></svg>امضاکنندگان فرم‌های چاپی</h2>
           <p class="sub">سمت و نام کسانی که می‌توانند زیر فرم‌ها امضا کنند. هر امضا را در «طراح فرم‌ها» برای هر فرم اضافه یا حذف کنید.</p>
@@ -1424,7 +1448,7 @@ button.dh-chip{border:0;color:inherit;cursor:pointer;font:inherit;font-size:12.5
             <label class="f">قسط وام<input id="rd-roundLoanInst" class="ltr" inputmode="numeric" data-money></label>
             <label class="f">مبلغ مساعده<input id="rd-roundAdvance" class="ltr" inputmode="numeric" data-money></label>
             <label class="f">قسط مساعده<input id="rd-roundAdvInst" class="ltr" inputmode="numeric" data-money></label>
-            <label class="f">جمع کل درخواست کالا<input id="rd-roundGoods" class="ltr" inputmode="numeric" data-money></label>
+            <label class="f">جمع کل درخواست کالا (غیرفعال: جمع کالا گرد نمی‌شود)<input id="rd-roundGoods" class="ltr" inputmode="numeric" data-money disabled></label>
             <label class="f">قسط کالا<input id="rd-roundGoodsInst" class="ltr" inputmode="numeric" data-money></label>
           </div>
           <div class="u-mt12" ><button class="btn btn-main" id="btnSaveRound">ذخیرهٔ گرد کردن مبالغ</button> <button class="btn" id="btnRoundDefault">برگرداندن به پیش‌فرض</button></div>
@@ -1475,41 +1499,41 @@ button.dh-chip{border:0;color:inherit;cursor:pointer;font:inherit;font-size:12.5
 <script src="./js/dashboard/dashboard.js?v=128"></script>
 <script src="./js/personnel/profile.js?v=131"></script>
 <script src="./js/loans/loan-queue.js?v=128"></script>
-<script src="./js/ui/appearance.js?v=117"></script>
+<script src="./js/ui/appearance.js?v=139"></script>
 <script src="./js/loans/loan-receipts.js?v=117"></script>
 <script src="./js/print/batch.js?v=117"></script>
 <script src="./js/core/workspace.js?v=128"></script>
 <script src="./js/ui/dialog.js?v=117"></script>
-<script src="./js/print/forms.js?v=126"></script>
-<script src="./js/core/person-picker.js?v=124"></script>
+<script src="./js/print/forms.js?v=155"></script>
+<script src="./js/core/person-picker.js?v=141"></script>
 <script src="./js/loans/loans.js?v=129"></script>
-<script src="./js/loans/advances.js?v=124"></script>
+<script src="./js/loans/advances.js?v=139"></script>
 <script src="./js/loans/vefagh.js?v=129"></script>
 <script src="./js/loans/emdad.js?v=124"></script>
 <script src="./js/modules/monthly-changes.js?v=123"></script>
-<script src="./js/settings/admin-tools.js?v=120"></script>
-<script src="./js/print/form-designer.js?v=124"></script>
-<script src="./js/modules/schools.js?v=124"></script>
+<script src="./js/settings/admin-tools.js?v=140"></script>
+<script src="./js/print/form-designer.js?v=155"></script>
+<script src="./js/modules/schools.js?v=155"></script>
 <script src="./js/modules/deceased.js?v=121"></script>
 <script src="./js/modules/status-history.js?v=120"></script>
 <script src="./js/modules/insurance.js?v=123"></script>
 <script src="./js/modules/life.js?v=121"></script>
-<script src="./js/inventory/goods.js?v=120"></script>
+<script src="./js/inventory/goods.js?v=143"></script>
 <script src="./js/inventory/inventory.js?v=123"></script>
-<script src="./js/auth/permissions.js?v=111"></script>
-<script src="./js/ui/nav.js?v=138"></script>
-<script src="./js/auth/session.js?v=131"></script>
-<script src="./js/auth/users-admin.js?v=120"></script>
+<script src="./js/auth/permissions.js?v=139"></script>
+<script src="./js/ui/nav.js?v=139"></script>
+<script src="./js/auth/session.js?v=139"></script>
+<script src="./js/auth/users-admin.js?v=139"></script>
 <script src="./js/core/excel.js?v=111"></script>
 <script src="./js/personnel/photos.js?v=111"></script>
 <script src="./js/settings/header.js?v=117"></script>
 <script src="./js/settings/backup.js?v=123"></script>
 <script src="./js/reports/closings.js?v=123"></script>
 <script src="./js/reports/reports.js?v=128"></script>
-<script src="./js/modules/services.js?v=124"></script>
+<script src="./js/modules/services.js?v=139"></script>
 <script src="./js/loans/mehr.js?v=129"></script>
-<script src="./js/modules/cheques-banks.js?v=124"></script>
-<script src="./js/ui/shortcuts.js?v=117"></script>
+<script src="./js/modules/cheques-banks.js?v=139"></script>
+<script src="./js/ui/shortcuts.js?v=142"></script>
 <script src="./js/ui/sidebar.js?v=119"></script>
 </body>
 </html>

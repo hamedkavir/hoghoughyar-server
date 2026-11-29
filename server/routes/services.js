@@ -5,7 +5,8 @@ const { sendError, isBusinessError, userMsg } = require("../errors");
 const { isHeirStatus, HEIR_MSG } = require("../eligibility");
 const { personPayroll } = require("../personPayroll");
 const pool = require("../db");
-const { toLatinDigits } = require("../textNormalize");
+const { toLatinDigits, sqlNormExpr, likePattern, normalizeSearch } = require("../textNormalize");
+const { pageParams, limitSql, pageMeta } = require("../paging");
 const { parse: parseJalali } = require("../jalali");
 
 const fail = (res, err, code = 500) => (code === 500 ? sendError(res, err) : res.status(code).json({ error: "invalid_input", message: userMsg(err) }));   // ۵۰۰ = پیام عمومی؛ کدهای دیگر پیام تجاری خودمان
@@ -123,6 +124,33 @@ async function checkRules(conn, inst, person, code, ignoreId) {
   }
 }
 
+// GET /api/services?from=&to=&institutionId=&q=&page=&pageSize=&all=1 → نامه‌های همهٔ افراد (فیلتر تاریخ درخواست/موسسه/جست‌وجو؛ صفحه‌بندی سمت سرور)
+// all=1 برای خروجی اکسل (حداکثر ۲۰٬۰۰۰ ردیف). جست‌وجو: کد پرسنلی، نام و نام خانوادگی، شمارهٔ نامه، نام موسسه.
+const DATE_RE = /^\d{4}\/\d{2}\/\d{2}$/;
+requests.get("/", async (req, res) => {
+  const where = [], vals = [];
+  const from = str(req.query.from), to = str(req.query.to);
+  if (from) { if (!DATE_RE.test(from)) return bad(res, "تاریخ شروع نامعتبر است."); where.push("s.request_date >= ?"); vals.push(from); }
+  if (to) { if (!DATE_RE.test(to)) return bad(res, "تاریخ پایان نامعتبر است."); where.push("s.request_date <= ?"); vals.push(to); }
+  const inst = parseInt(toLatinDigits(req.query.institutionId), 10);
+  if (inst > 0) { where.push("s.institution_id = ?"); vals.push(inst); }
+  const q = String(req.query.q || "").trim();
+  if (q && normalizeSearch(q)) {
+    const pat = likePattern(q);
+    const conds = [`${sqlNormExpr("s.code")} LIKE ?`, `${sqlNormExpr("CONCAT(p.first_name, p.last_name)")} LIKE ?`, `${sqlNormExpr("i.name")} LIKE ?`];
+    const qv = [pat, pat, pat];
+    if (/^\d{1,9}$/.test(toLatinDigits(q))) { conds.push("s.letter_number = ?"); qv.push(Number(toLatinDigits(q))); }
+    where.push(`(${conds.join(" OR ")})`); vals.push(...qv);
+  }
+  try {
+    const W = where.length ? " WHERE " + where.join(" AND ") : "";
+    const pg = pageParams(req.query), [lim, limVals] = limitSql(pg);
+    const [[cnt]] = await pool.query(`SELECT COUNT(*) AS c FROM service_requests s JOIN institutions i ON i.id = s.institution_id LEFT JOIN personnel p ON p.code = s.code${W}`, vals);
+    const total = Number(cnt.c) || 0;
+    const [rows] = await pool.query(`${SEL}${W} ORDER BY s.letter_number DESC ${lim}`, [...vals, ...limVals]);
+    res.json({ items: rows.map(reqJSON), ...pageMeta(pg, total) });
+  } catch (e) { fail(res, e); }
+});
 // GET /api/services/by-person/:code
 requests.get("/by-person/:code", async (req, res) => {
   try {

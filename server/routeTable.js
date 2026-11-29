@@ -28,7 +28,7 @@
 const path = require("path");
 
 // مجوزهایی که خواندن فهرست/پروفایل پرسنل را باز می‌کنند (همهٔ بخش‌هایی که فرد انتخاب می‌کنند)
-const PERSON_READ = Object.freeze(["personnel", "loanform", "advance", "goods", "slips", "loans", "services", "emdad", "changes", "life", "schools", "insurance", "mehr", "cheque"]);
+const PERSON_READ = Object.freeze(["personnel", "loanform", "vefagh", "advance", "goods", "slips", "loans", "services", "emdad", "changes", "life", "schools", "insurance", "mehr", "cheque"]);
 const ANY = null;   // هر کاربر واردشده
 
 const ROUTES = Object.freeze([
@@ -97,7 +97,7 @@ const ROUTES = Object.freeze([
   { path: "/api/schools", read: ["schools"], write: ["schools"], module: "routes/schools" },
   { path: "/api/status-history", read: ["statushistory"], write: ["statushistory"], module: "routes/statusHistory" },
   { path: "/api/insurance", read: ["insurance"], write: ["insurance"], module: "routes/insurance", export: "router" },
-  { path: "/api/vefagh", read: ["loanform"], write: ["loanform"], module: "routes/vefagh" },        // مجوز همان «ثبت وام»
+  { path: "/api/vefagh", read: ["vefagh"], write: ["vefagh"], module: "routes/vefagh" },            // مجوز جدا «وام وفاق» (از v139؛ کاربران قبلیِ «ثبت وام» یک‌بار این مجوز را می‌گیرند)
   { path: "/api/capital-increase", read: ["loanform"], write: ["loanform"], module: "routes/capitalIncrease", export: "router" },
   { path: "/api/changes", read: ["changes"], write: ["changes"], module: "routes/changes", export: "router" },
   { path: "/api/closings", read: ["closing", "reports", "dashboard"], write: ["closing"], module: "routes/closings", export: "router" },

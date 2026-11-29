@@ -62,8 +62,8 @@ function pagerHTML(key,m){
   const b=(d,t,dis,lab)=>`<button class="btn sm" data-pg="${key}:${d}"${dis?" disabled":""}${lab?` title="${lab}" aria-label="${lab}"`:""}>${t}</button>`;
   return `<div class="pager">${b("first",ico("chevs-r","back"),m.page<=1,"صفحهٔ اول")}${b("prev",ico("chev-r","back")+" قبلی",m.page<=1)}<span>${faId(from)}–${faId(to)} از ${faId(m.total)} · صفحهٔ ${faId(m.page)} از ${faId(m.pages)}</span>${b("next","بعدی "+ico("chev-r","fwd"),m.page>=m.pages)}${b("last",ico("chevs-r","fwd"),m.page>=m.pages,"صفحهٔ آخر")}<span class="sp2"></span><label>تعداد در صفحه <select data-pgsize="${key}">${PG_SIZES.map(n=>`<option value="${n}"${n===m.pageSize?" selected":""}>${faId(n)}</option>`).join("")}</select></label></div>`;
 }
-const PG_STATE={cq:()=>app.wk.cqall,mh:()=>app.wk.mall,aa:()=>app.wk.aall,ea:()=>app.wk.eall,ca:()=>app.wk.call,gg:()=>app.wk.grep,ins:()=>(app.wk.ins||{}).rep,insl:()=>(app.wk.ins||{}).lst,insr:()=>(app.wk.ins||{}).rec};
-const PG_RELOAD={cq:()=>cqAllLoad(),mh:()=>mhAllLoad(),aa:()=>advAllLoad(),ea:()=>emAllLoad(),ca:()=>chAllLoad(),gg:()=>gdReportLoad(),ins:()=>insRepLoad("rep"),insl:()=>insRepLoad("lst"),insr:()=>insRecShow()};
+const PG_STATE={cq:()=>app.wk.cqall,mh:()=>app.wk.mall,aa:()=>app.wk.aall,ea:()=>app.wk.eall,ca:()=>app.wk.call,sa:()=>app.wk.sall,gg:()=>app.wk.grep,ins:()=>(app.wk.ins||{}).rep,insl:()=>(app.wk.ins||{}).lst,insr:()=>(app.wk.ins||{}).rec};
+const PG_RELOAD={cq:()=>cqAllLoad(),mh:()=>mhAllLoad(),aa:()=>advAllLoad(),ea:()=>emAllLoad(),ca:()=>chAllLoad(),sa:()=>svAllLoad(),gg:()=>gdReportLoad(),ins:()=>insRepLoad("rep"),insl:()=>insRepLoad("lst"),insr:()=>insRecShow()};
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-pg]");if(!b||b.disabled)return;
   const [k,d]=b.dataset.pg.split(":"),a=PG_STATE[k]&&PG_STATE[k]();if(!a||!a.meta)return;

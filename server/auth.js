@@ -5,7 +5,7 @@ const pool = require("./db");
 const { sendError } = require("./errors");
 
 // فهرست بخش‌هایی که مدیر می‌تواند برای هر کاربر باز یا بسته کند
-const PERMS = ["dashboard", "import", "personnel", "slips", "loans", "loanform", "advance", "goods", "inventory", "reports", "closing", "settings", "services", "institutions", "emdad", "changes", "dcodes", "life", "statushistory", "deceased", "schools", "set_conn", "set_slip", "set_forms", "set_loan", "set_round", "set_codes", "insurance", "mehr", "cheque", "banks"];
+const PERMS = ["dashboard", "import", "personnel", "slips", "loans", "loanform", "advance", "goods", "inventory", "reports", "closing", "settings", "services", "institutions", "emdad", "changes", "dcodes", "life", "statushistory", "deceased", "schools", "set_conn", "set_slip", "set_forms", "set_loan", "set_round", "set_codes", "insurance", "mehr", "cheque", "banks", "vefagh", "set_look", "set_keys"];
 const SESSION_HOURS = 12;
 
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");

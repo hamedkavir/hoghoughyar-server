@@ -58,7 +58,11 @@ if(!AP)return;var done=false,run=function(){if(done)return;done=true;setTimeout(
 window.addEventListener("beforeprint",fit);document.addEventListener("DOMContentLoaded",function(){(document.fonts?Promise.race([Promise.all([document.fonts.load("400 14px Vazirmatn"),document.fonts.load("600 14px Vazirmatn"),document.fonts.load("700 14px Vazirmatn"),document.fonts.load("800 14px Vazirmatn")]),new Promise(function(r){setTimeout(r,2500)})]).then(function(){return document.fonts.ready},function(){}):Promise.resolve()).then(fit);var t=null,r=document.getElementById("docRoot");if(r)r.addEventListener("input",function(){clearTimeout(t);t=setTimeout(fit,300)})});`:fit==="a4l"?String.raw`function fit(){var d=document.querySelector("#docRoot .doc");if(!d)return;d.classList.remove("dd1","dd2");var lim=190*96/25.4-6,pd=d.style.padding;d.style.padding="0";if(d.getBoundingClientRect().height>lim){d.classList.add("dd1");if(d.getBoundingClientRect().height>lim)d.classList.add("dd2")}d.style.padding=pd}
 window.addEventListener("beforeprint",fit);document.addEventListener("DOMContentLoaded",function(){(document.fonts?Promise.race([Promise.all([document.fonts.load("400 14px Vazirmatn"),document.fonts.load("600 14px Vazirmatn"),document.fonts.load("700 14px Vazirmatn"),document.fonts.load("800 14px Vazirmatn")]),new Promise(function(r){setTimeout(r,2500)})]).then(function(){return document.fonts.ready},function(){}):Promise.resolve()).then(fit);var t=null,r=document.getElementById("docRoot");if(r)r.addEventListener("input",function(){clearTimeout(t);t=setTimeout(fit,300)})});`:"";
   const apBox=auto?`<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="apChk" checked>باز شدن خودکار پنجرهٔ چاپ</label>`:"";
-  const doc=`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><script>${tplJs}${fitJs}${autoJs}<\/script>${fonts}${styleHTML}
+  const doc=`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><script>${tplJs}
+;${fitJs}
+;${autoJs}
+;${typeof LY_AF_JS==="string"?LY_AF_JS:""}
+<\/script>${fonts}${styleHTML}
   <style>body{background:#fff;padding:0;margin:0}
   .pv-bar{position:sticky;top:0;z-index:50;background:#1e293b;color:#fff;padding:9px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:13px Vazirmatn,Tahoma,sans-serif}
   .pv-bar button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:7px 16px;font:700 13px Vazirmatn,Tahoma,sans-serif;cursor:pointer}
@@ -71,9 +75,15 @@ window.addEventListener("beforeprint",fit);document.addEventListener("DOMContent
   <span>چاپ روی A5 (عمودی). روی هر متن کلیک و ویرایش کنید: با «چاپ» فقط همین فرم تغییر می‌کند؛ با «ذخیره به‌عنوان قالب» تغییر برای همهٔ فرم‌های این نوع اعمال می‌شود.</span><span id="pvMsg" role="status"></span></div>
   <div id="docRoot" contenteditable="true" spellcheck="false">${body}</div>
   </body></html>`;
-  const w=window.open("","_blank");
-  if(!w){showAlert("مرورگر بازشدن پنجرهٔ چاپ را مسدود کرد. اجازهٔ پاپ‌آپ را برای این صفحه بدهید.");return}
-  w.document.open();w.document.write(printFontFix(doc));w.document.close();
+  openPrintWindow(printFontFix(doc));
+}
+// باز کردن پنجرهٔ چاپ. میانبر F5 «کلید رزروشدهٔ مرورگر» است و ممکن است «فعال‌سازی کاربر» حساب نشود؛ ذخیره پیش از چاپ هم ناهمگام است.
+// آن‌وقت مرورگر window.open را مسدود می‌کند و چاپ بی‌صدا از دست می‌رفت. اکنون به‌جای شکست، یک تأیید می‌آید
+// و کلیک روی «تأیید» (که فعال‌سازی دارد) همان پنجره را باز می‌کند.
+function openPrintWindow(html){
+  const open=()=>{const w=window.open("","_blank");if(!w)return false;w.document.open();w.document.write(html);w.document.close();return true};
+  if(open())return;
+  showConfirm("مرورگر باز شدن خودکار پنجرهٔ چاپ را مسدود کرد (با کلید F5 ممکن است چنین شود). برای باز کردن پنجرهٔ چاپ «تأیید» را بزنید.",()=>{if(!open())showAlert("مرورگر بازشدن پنجرهٔ چاپ را مسدود کرد. اجازهٔ پاپ‌آپ را برای این صفحه بدهید.")});
 }
 // قالب متن فرم‌ها (در تنظیمات سراسری ذخیره می‌شود؛ نیاز به دسترسی «تنظیمات»)
 async function saveFormTpl(form,map){
@@ -267,10 +277,12 @@ function docGoods(p,O){ app.docCtx=p;setDocData(p,O,"goods");
     ${dSigs(F,[`<div class="d-sig">${ftx(F,"s1","امضاء متقاضی (تحویل‌گیرنده)")}</div>`,`<div class="d-sig">${ftx(F,"s2","انباردار")}</div>`,`<div class="d-sig">${ftx(F,"s3","کارشناس تعاون")}</div>`,`<div class="d-sig">${esc(f.managerTitle)}<br><b>${esc(f.managerName)}</b></div>`])}${dFoot()}</div>`;
 }
 // ویرایش قالب متن فرم‌ها با داده‌های نمونه (از تنظیمات)
-function sampleBuilders(){
-  const p={code:"12345",firstName:"نام",lastName:"نمونه",nationalId:"0012345678",mobile:"09120000000",status:"شاغل",workplace:"دبستان نمونه",shaba:"IR120170000000100000000001",bankName:"ملی",mehrAccount:"1234567890123"};
+function sampleBuilders(P,LX){   // P (اختیاری): مشخصات فرد واقعی به‌جای فرد نمونه (پیش‌نمایش چیدمان)
+  const p0={code:"12345",firstName:"نام",lastName:"نمونه",nationalId:"0012345678",mobile:"09120000000",status:"شاغل",workplace:"دبستان نمونه",shaba:"IR120170000000100000000001",bankName:"ملی",mehrAccount:"1234567890123"};
+  const p=P?Object.assign({},p0,P):p0;
   const d=todayJalali();
   const L={code:p.code,person:p,loanNumber:"1",requestDate:d,capital:123000000,loanAmount:520000000,months:36,installment:15000000,dueMonth:7,dueYear:1405,curCapital:187000000,curCapY:1405,curCapM:6};
+  if(LX)Object.assign(L,LX,{person:p});   // v154: وام واقعی (پیش‌نمایش چیدمان)
   const A={requestDate:d,amount:50000000,installments:2,installmentAmount:25000000,feePercent:FS().advanceFeePercent!=null?FS().advanceFeePercent:1,phone:p.mobile,account:"6037990000000000",owner:"نام صاحب حساب",description:"مساعده",lastInstallmentAmount:25000000};
   const O={number:"140507100",code:p.code,date:d,total:13000000,downPayment:2000000,installments:5,installmentAmount:3000000,lastInstallmentAmount:2000000,notes:"توضیحات نمونه",items:[{name:"کالای نمونه",unit:"عدد",qty:1,unitPrice:13000000,deductionCode:"501"}]};
   const R={letterNumber:"37852",requestDate:d,institutionName:"فروشگاه نمونه",letterText:"به استحضار می‌رساند همکار با مشخصات ذیل ... (متن نمونهٔ نامه)\nآدرس: ...\nشماره تماس: ...",footerText:"اینجانب با مشخصات فوق مبلغ ............ ریال از فروشگاه خریداری نموده‌ام.\n\nامضا همکار",showNet:true,netAmount:230164379,showAmount:true,amount:70000000,showVisit:true,visitDate:d};
@@ -286,7 +298,7 @@ function sampleBuilders(){
   const DW={id:0,code:p.code,firstName:"نام",lastName:"نمونه",fatherName:"پدر",nationalId:"0012345678",idNumber:"123",birthDate:"13500101",deathDate:d,letterDate:d,docsDate:d,notes:"",
     items:[{kind:"approved",amount:10000000000,officeDate:d,heirsDate:d,refNo:"12345",notes:""},{kind:"supplementary",amount:5000000000,officeDate:d,heirsDate:d,refNo:"12346",notes:""},{kind:"fund",amount:3000000000,officeDate:d,heirsDate:"",refNo:"",notes:""},{kind:"debtor",amount:2000000000,officeDate:"",heirsDate:"",refNo:"",notes:""}],
     heirs:[{firstName:"همسر",lastName:"نمونه",nationalId:"0012345678",relation:"همسر",sharePercent:50,account:"0300675026003",shaba:"IR970170000000300675026003",bankName:"ملی",payDate:d,paid:true,notes:""},{firstName:"فرزند",lastName:"نمونه",nationalId:"0012345679",relation:"پسر",sharePercent:50,account:"",shaba:"",bankName:"",payDate:"",paid:false,notes:""}]};
-  const SGS={name:"نمونه",gender:"دخترانه",level:"دوره دوم",account:"4150055291002"},SGR={regNo:"12227",letterNo:"",reqDate:d,bankName:"بانک ملی",branch:"شعبه نمونه",account:SGS.account,managerName:"مدیر نمونه",teacherName:"نمایندهٔ معلمان نمونه",parentsName:"نمایندهٔ اولیاء نمونه"};
+  const SGS={name:"نمونه",gender:"دخترانه",level:"دوره دوم",account:"4150055291002"},SGR={regNo:"12227",letterNo:"",reqDate:d,bankName:"بانک ملی",branch:"شعبه نمونه",account:SGS.account,managerName:"مدیر نمونه",teacherName:"نمایندهٔ معلمان نمونه",parentsName:"نمایندهٔ اولیاء نمونه",managerNid:"0012345678",teacherNid:"0012345679",parentsNid:"0012345680"};
   return {vcapital:()=>docVefagh(p,{date:d,kind:1,amount:10170000,slipNo:"541341",capital:240000000,newCapital:250170000,loan:0,installment:0,codes:{capital:"801",loan:"802"}}),vcancel:()=>docVefaghCancel(p,{date:d,capital:240000000,loanRemaining:40000000,payable:200000000,codes:{capital:"801",loan:"802"}}),capital:()=>docCapital(p,{date:d,kind:1,amount:10170000,slipNo:"541341",capital:240000000,newCapital:250170000,loan1:0,loan2:0}),sigchange:()=>docSigChange(SGR,SGS),deceased:()=>docDeceased(DW),notice:()=>docNotice(p,L),receipt:()=>docReceipt(p,L),advance:()=>docAdvance(p,A,[]),goods:()=>docGoods(p,O),service:()=>docService(p,R),emdad:()=>docEmdad(p,E,[{date:d,kind:"امداد",desc:"",amount:E.amount}]),cancel:()=>docCancel(p,C),lifeA:()=>docLife(p,LP),lifeB:()=>docLife(p,Object.assign({},LP,{insType:"mokammel"})),lifeClaim:()=>docLifeClaim(p,LP),mehr:()=>docMehr(p,MH),cheque:()=>docCheque(p,CQ),insDeps:()=>docInsDeps(p,ID)};
 }
 function openFormTemplate(form){

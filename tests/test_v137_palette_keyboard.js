@@ -66,8 +66,8 @@ exports["v137/پس از بازسازی فهرست، گزینهٔ فعال دوب
 
 exports["v137/حالت انتخاب‌شده کنتراست و نشانهٔ بصری مشخص دارد و کش nav.js هماهنگ است"] = () => {
   assert.match(html, /\.pal \.li\.on\{outline:2px solid var\(--focus\);outline-offset:-2px;font-weight:700\}/);
-  assert.match(html, /\.\/js\/ui\/nav\.js\?v=138/);
-  assert.strictEqual(lock.files["js/ui/nav.js"].v, 138);
+  assert.match(html, /\.\/js\/ui\/nav\.js\?v=139/);
+  assert.strictEqual(lock.files["js/ui/nav.js"].v, 139);
   const crypto = require("crypto");
   const actual = crypto.createHash("sha256").update(nav).digest("hex").slice(0, 16);
   assert.strictEqual(lock.files["js/ui/nav.js"].sha256, actual);

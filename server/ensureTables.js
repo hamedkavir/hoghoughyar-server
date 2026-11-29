@@ -113,6 +113,7 @@ const DDL = [
      manager_code VARCHAR(30) NOT NULL DEFAULT '', manager_name VARCHAR(200) NOT NULL DEFAULT '',
      teacher_code VARCHAR(30) NOT NULL DEFAULT '', teacher_name VARCHAR(200) NOT NULL DEFAULT '',
      parents_name VARCHAR(200) NOT NULL DEFAULT '',
+     manager_nid VARCHAR(10) NOT NULL DEFAULT '', teacher_nid VARCHAR(10) NOT NULL DEFAULT '', parents_nid VARCHAR(10) NOT NULL DEFAULT '',
      notes VARCHAR(500) NOT NULL DEFAULT '',
      created_by VARCHAR(100) NOT NULL DEFAULT '',
      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -560,6 +561,10 @@ async function seedDefaultAdmin(pool) {
 async function ensureTables(pool) {
   for (const sql of DDL) await pool.query(sql);
 
+  // v154: کد ملی امضاکنندگان حساب آموزشگاه (مدیر، نمایندهٔ معلمان، نمایندهٔ انجمن اولیاء)
+  if (!(await hasColumn(pool, "school_sig_changes", "manager_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN manager_nid VARCHAR(10) NOT NULL DEFAULT ''");
+  if (!(await hasColumn(pool, "school_sig_changes", "teacher_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN teacher_nid VARCHAR(10) NOT NULL DEFAULT ''");
+  if (!(await hasColumn(pool, "school_sig_changes", "parents_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN parents_nid VARCHAR(10) NOT NULL DEFAULT ''");
   // مساعده: ثبت‌کننده (نام کاربر)
   if (!(await hasColumn(pool, "advances", "created_by"))) await pool.query("ALTER TABLE advances ADD COLUMN created_by VARCHAR(100) NOT NULL DEFAULT ''");
 
@@ -686,6 +691,7 @@ async function ensureTables(pool) {
 
   await fixArabicOnce(pool);
   await padNidOnce(pool);
+  await grantNewPermsOnce(pool);
   await ensureIndexes(pool);
   try { await require("./loanQueueSync").backfillReceived(pool); } catch (e) { console.warn("تکمیل تاریخ دریافت وام ممکن نشد:", e.message); }
   await repairBrokenDefaults(pool);
@@ -706,6 +712,32 @@ async function padNidOnce(pool) {
   } catch (e) { console.warn("۱۰ رقمی کردن کدملی‌های قبلی ممکن نشد:", e.message); }
 }
 
+// یک‌بار (v139): مجوزهای تازهٔ «وام وفاق» (vefagh)، «تنظیمات: ظاهر برنامه» (set_look) و «تنظیمات: کلیدهای میانبر» (set_keys).
+// تا پیش از این، وام وفاق با مجوز «ثبت وام» کار می‌کرد و ظاهر/کلیدها برای هر کاربرِ واردشده به تنظیمات باز بود؛
+// برای اینکه ارتقا دسترسی هیچ کاربری را کم نکند: «ثبت وام» ← vefagh، و هر کاربرِ دارای یکی از set_* (بدون settings) ← set_look و set_keys.
+// بعد از این یک‌بار، مدیر می‌تواند هر مجوز را جدا بردارد (پرچم perms_v139 جلوی اجرای دوباره را می‌گیرد).
+async function grantNewPermsOnce(pool) {
+  try {
+    // جدول app_flags را padNidOnce (که پیش از این فراخوانی می‌شود) می‌سازد
+    const [f] = await pool.query("SELECT v FROM app_flags WHERE k = 'perms_v139'");
+    if (f.length) return;
+    const [rows] = await pool.query("SELECT id, permissions FROM users WHERE is_admin = 0");
+    let changed = 0;
+    for (const u of rows) {
+      let p; try { p = typeof u.permissions === "string" ? JSON.parse(u.permissions || "[]") : u.permissions; } catch (e) { continue; }
+      if (!Array.isArray(p)) continue;
+      const add = [];
+      if (p.includes("loanform") && !p.includes("vefagh")) add.push("vefagh");
+      if (!p.includes("settings") && p.some((x) => typeof x === "string" && x.startsWith("set_"))) for (const k of ["set_look", "set_keys"]) if (!p.includes(k)) add.push(k);
+      if (!add.length) continue;
+      await pool.query("UPDATE users SET permissions = ? WHERE id = ?", [JSON.stringify([...p, ...add]), u.id]);
+      changed++;
+    }
+    await pool.query("INSERT INTO app_flags (k, v) VALUES ('perms_v139', 'done')");
+    if (changed) console.log(`مجوزهای تازه (وام وفاق، ظاهر برنامه، کلیدهای میانبر) برای ${changed} کاربر حفظ شد.`);
+  } catch (e) { console.warn("به‌روزرسانی مجوزهای تازهٔ کاربران ممکن نشد:", e.message); }
+}
+
 async function fixArabicOnce(pool) {
   try {
     await pool.query("CREATE TABLE IF NOT EXISTS app_flags (k VARCHAR(60) PRIMARY KEY, v VARCHAR(40) NOT NULL DEFAULT '') ENGINE=InnoDB");
@@ -722,4 +754,5 @@ async function fixArabicOnce(pool) {
 
 module.exports = ensureTables;
 module.exports.seedDefaultAdmin = seedDefaultAdmin;
+module.exports.grantNewPermsOnce = grantNewPermsOnce;   // برای آزمون (pool ساختگی)
 module.exports.ensureIndexes = ensureIndexes;   // برای آزمون (pool ساختگی)؛ رفتار برنامه عوض نمی‌شود

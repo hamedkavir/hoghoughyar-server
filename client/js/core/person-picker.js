@@ -15,7 +15,7 @@ const wkBlock=(p,pg)=>isHeir(p)&&HEIR_PAGES.includes(pg)?{msg:HEIR_MSG,banner:`�
 // تب‌های صفحه‌های ثبت: «ثبت» و «گزارش همهٔ افراد»
 const wkTab=pg=>(app.wk.ptab&&app.wk.ptab[pg])||"form";
 const setWkTab=(pg,t)=>{(app.wk.ptab=app.wk.ptab||{})[pg]=t};
-const PAGE_TABS={advance:["ثبت مساعده","مساعدهٔ همهٔ افراد"],goods:["درخواست کالا","کالای همهٔ افراد"],emdad:["ثبت وام امداد","وام امدادِ همهٔ افراد"],mehr:["ثبت وام بانک مهر","وام بانک مهرِ همهٔ افراد","ثبت دریافت / عدم دریافت","گزارش و نمودار","شارژ ماهانه"],cheque:["صدور دسته چک","دسته چک‌های همهٔ افراد"],changes:["ثبت تغییرات","تغییرات ماهانهٔ همهٔ افراد"],insurance:["افراد تحت تکفل","گزارش تجمیعی و خروجی","مغایرت‌گیری با حسابداری"]};
+const PAGE_TABS={advance:["ثبت مساعده","مساعدهٔ همهٔ افراد"],goods:["درخواست کالا","کالای همهٔ افراد","خلاصهٔ کالاهای فروش‌رفته"],emdad:["ثبت وام امداد","وام امدادِ همهٔ افراد"],mehr:["ثبت وام بانک مهر","وام بانک مهرِ همهٔ افراد","ثبت دریافت / عدم دریافت","گزارش و نمودار","شارژ ماهانه"],cheque:["صدور دسته چک","دسته چک‌های همهٔ افراد"],changes:["ثبت تغییرات","تغییرات ماهانهٔ همهٔ افراد"],services:["ثبت درخواست نامه","نامه‌های همهٔ افراد"],insurance:["افراد تحت تکفل","گزارش تجمیعی و خروجی","مغایرت‌گیری با حسابداری"]};
 function pageTabs(pg){const t=wkTab(pg),L=PAGE_TABS[pg],K=["form","rep","rec","stat","chg"];return `<div class="rp-tabs">${L.map((x,i)=>`<button data-wktab="${pg}:${K[i]}"${t===K[i]?' class="on"':""}>${x}</button>`).join("")}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wktab]");if(!b)return;const [pg,t]=b.dataset.wktab.split(":");setWkTab(pg,t);renderWk(pg)});
 // کپی عدد از صفحه (کد پرسنلی، کد ملی، حساب، شبا، تاریخ، مبلغ): ارقام فارسی/عربی هنگام کپی به لاتین تبدیل می‌شود
@@ -91,7 +91,7 @@ async function renderWk(page){
 }
 // وظیفه‌بگیر: دکمه‌های ثبت/چاپِ کارت اصلیِ صفحه کار نمی‌کنند (سرور هم ثبت را رد می‌کند)
 document.addEventListener("click",e=>{
-  const B=wkBlock(app.wk.person,app.page);if(!B||wkTab(app.page)==="rep")return;
+  const B=wkBlock(app.wk.person,app.page);if(!B||wkTab(app.page)!=="form")return;   // فقط تب «فرد» مسدود می‌شود؛ تب‌های گزارش (همهٔ افراد، خلاصهٔ کالا و …) به فرد انتخاب‌شده ربطی ندارند
   const b=e.target.closest("button.btn-main,button.btn-blue,button.btn-amber");if(!b)return;
   const root=b.closest("#page-"+app.page);if(!root)return;
   const first=[...root.querySelectorAll(".card")].find(c=>!c.classList.contains("pbar"));

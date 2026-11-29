@@ -7,7 +7,7 @@ const { run } = H;
 // مرجع: تعریف‌های درون‌خطیِ app.js نسخهٔ ۱۱۲ (عیناً کپی‌شده). هر تغییری در routeTable.js باید با این‌ها برابر بماند،
 // مگر آنکه تغییر سطح دسترسی آگاهانه باشد (در آن صورت همین مرجع و README هم به‌روز می‌شوند).
 // ---------------------------------------------------------------------------
-const LEGACY_PERSON_READ = ["personnel", "loanform", "advance", "goods", "slips", "loans", "services", "emdad", "changes", "life", "schools", "insurance", "mehr", "cheque"];
+const LEGACY_PERSON_READ = ["personnel", "loanform", "vefagh", "advance", "goods", "slips", "loans", "services", "emdad", "changes", "life", "schools", "insurance", "mehr", "cheque"];
 const LEGACY = [
   ["/api/health", "public"],
   ["/api/auth", "apiKey"],
@@ -41,7 +41,7 @@ const LEGACY = [
   ["/api/schools", "gated", ["schools"], ["schools"]],
   ["/api/status-history", "gated", ["statushistory"], ["statushistory"]],
   ["/api/insurance", "gated", ["insurance"], ["insurance"]],
-  ["/api/vefagh", "gated", ["loanform"], ["loanform"]],
+  ["/api/vefagh", "gated", ["vefagh"], ["vefagh"]],   // v139: مجوز جدا «وام وفاق» (تغییر آگاهانه نسبت به v112)
   ["/api/capital-increase", "gated", ["loanform"], ["loanform"]],
   ["/api/changes", "gated", ["changes"], ["changes"]],
   ["/api/closings", "gated", ["closing", "reports", "dashboard"], ["closing"]],

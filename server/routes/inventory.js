@@ -6,7 +6,8 @@ const { sendError, isBusinessError, userMsg } = require("../errors");
 const { heirBlock } = require("../eligibility");
 const pool = require("../db");
 const { sqlNormExpr, likePattern, normalizeSearch } = require("../textNormalize");
-const { ceilStep, loadRounding } = require("../rounding");
+const { loadRounding } = require("../rounding");
+const { rowsAmounts } = require("../goodsAmounts");
 const { pageParams, limitSql, pageMeta } = require("../paging");
 const { fail, bad, num, str, strKeep, planInst, lastOf, DATE_RE, nextNumber } = require("./extrasCommon");
 
@@ -201,7 +202,7 @@ async function loadOrders(where, vals, limit = 100, offset = 0) {
 inventory.get("/orders/by-person/:code", async (req, res) => {
   try { res.json({ items: await loadOrders("WHERE o.code = ?", [req.params.code]) }); } catch (e) { fail(res, e); }
 });
-// GET /api/inventory/orders?from=&to=&status=active|cancelled|all  (فیلتر بین دو تاریخ)
+// GET /api/inventory/orders?from=&to=&status=active|cancelled|all&mode=detail|agg|prod  (فیلتر بین دو تاریخ؛ prod = خلاصهٔ کالاهای فروش‌رفته)
 inventory.get("/orders", async (req, res) => {
   const where = [], vals = [];
   const from = String(req.query.from || "").trim(), to = String(req.query.to || "").trim();
@@ -216,10 +217,11 @@ inventory.get("/orders", async (req, res) => {
     const pg = pageParams(req.query), [lim, limVals] = limitSql(pg);
     if (String(req.query.mode) === "agg") {
       // تجمیعی: جمع هر فرد به تفکیک «گروه کالا» (و کد کسر همان گروه)؛ هر (فرد، گروه) یک ردیف.
-      // مبلغ هر ردیف = تعداد × قیمت؛ قسط ماهانهٔ هر ردیف همان قسط ذخیره‌شدهٔ کالاست (درخواست‌های قدیمی که قسط کالا ندارند: قسط درخواست به نسبت مبلغ بین اقلام پخش می‌شود).
+      // مبلغ هر قلم (v143) = تخصیص دقیق مبلغ ثبت‌شدهٔ سفارش بین اقلام همان سفارش (goodsAmounts.js): جمع اقلام یک سفارش دقیقاً برابر مبلغ سفارش است؛
+      // سفارش قدیمیِ رندشده (مبلغ ثبت‌شده ≠ مجموع خام) مثل قبل گرد(تعداد × قیمت) هر قلم می‌ماند. قسط ماهانهٔ هر ردیف همان قسط ذخیره‌شدهٔ کالاست (درخواست‌های قدیمی که قسط کالا ندارند: قسط درخواست به نسبت مبلغ بین اقلام پخش می‌شود).
       // گروه‌بندی و صفحه‌بندی در Node انجام می‌شود تا ردیف‌های یک فرد/گروه بین دو صفحه تقسیم نشود.
       const [its] = await pool.query(
-        `SELECT o.id AS oid, o.code, o.installment_amount AS o_inst, p.first_name, p.last_name, p.national_id, i.qty, i.unit_price, i.installment_amount AS i_inst,
+        `SELECT o.id AS oid, o.code, o.total AS o_total, o.installment_amount AS o_inst, i.id AS iid, p.first_name, p.last_name, p.national_id, i.qty, i.unit_price, i.installment_amount AS i_inst,
                 g.id AS gid, g.name AS gname, g.deduction_code
            FROM goods_orders o JOIN goods_order_items i ON i.order_id = o.id
            LEFT JOIN products pr ON pr.id = i.product_id LEFT JOIN product_groups g ON g.id = pr.group_id
@@ -228,8 +230,9 @@ inventory.get("/orders", async (req, res) => {
       for (const r of its) raw.set(r.oid, (raw.get(r.oid) || 0) + Number(r.qty) * Number(r.unit_price));
       const groups = new Map(), orders = new Set(), persons = new Set();
       const sums = { total: 0, inst: 0, count: 0, persons: 0 };
-      for (const r of its) {
-        const amount = Math.round(Number(r.qty) * Number(r.unit_price)), rw = raw.get(r.oid) || 0;
+      const amts = rowsAmounts(its);
+      for (const [k, r] of its.entries()) {
+        const amount = amts[k], rw = raw.get(r.oid) || 0;
         const inst = r.i_inst != null ? Number(r.i_inst) : (rw > 0 ? Math.round(Number(r.o_inst) * (Number(r.qty) * Number(r.unit_price)) / rw) : 0);
         const key = r.code + "\u0001" + (r.gid || 0);
         let g = groups.get(key);
@@ -241,6 +244,35 @@ inventory.get("/orders", async (req, res) => {
       const all = [...groups.values()].sort((a, b) => (Number(a.code) || 0) - (Number(b.code) || 0) || String(a.code).localeCompare(String(b.code)) || String(a.groupName).localeCompare(String(b.groupName), "fa"));
       const slice = pg.all ? all : all.slice(pg.offset, pg.offset + pg.size);
       return res.json({ mode: "agg", rows: slice.map((g) => ({ code: g.code, nationalId: g.nationalId, firstName: g.firstName, lastName: g.lastName, name: g.name, groupId: g.groupId, groupName: g.groupName, deductionCode: g.deductionCode, count: g.orders.size, total: g.total, inst: g.inst })), ...pageMeta(pg, all.length), sums });
+    }
+    if (String(req.query.mode) === "prod") {
+      // خلاصهٔ کالاهای فروش‌رفته (v141): هر کالا یک ردیف — جمع تعداد، تعداد درخواست، تعداد خریدار (افراد متفاوت)، جمع مبلغ و میانگین قیمت واحد.
+      // مبلغ هر قلم (v143) دقیقاً همان تخصیص حالت agg است (goodsAmounts.rowsAmounts): جمع اقلام هر سفارش = مبلغ ثبت‌شدهٔ سفارش.
+      // فقط سفارش قدیمیِ رندشده با تنظیم پیشینِ roundGoods اختلافش را نگه می‌دارد (به هیچ قلمی اضافه نمی‌شود)، پس جمع کل ممکن است برای آن‌ها از SUM(o.total) کمتر باشد.
+      // تعداد کالاها محدود است؛ بدون صفحه‌بندی و همهٔ ردیف‌ها (مرتب‌شده بر اساس جمع مبلغ، نزولی) برمی‌گردد. نام/واحد/گروه از تعریف فعلی کالا، و اگر کالا حذف شده باشد از نسخهٔ ثبت‌شده در قلم.
+      const [its] = await pool.query(
+        `SELECT o.id AS oid, o.code, o.total AS o_total, i.id AS iid, i.product_id AS pid, i.product_name, i.unit AS i_unit, i.qty, i.unit_price,
+                pr.code AS pcode, pr.name AS pname, pr.unit AS p_unit, g.name AS gname, g.deduction_code
+           FROM goods_orders o JOIN goods_order_items i ON i.order_id = o.id
+           LEFT JOIN products pr ON pr.id = i.product_id LEFT JOIN product_groups g ON g.id = pr.group_id ${W} ORDER BY o.id, i.id`, vals);
+      const prods = new Map(), allOrders = new Set(), allPersons = new Set();
+      const sums = { total: 0, count: 0, persons: 0, products: 0 };
+      const amts = rowsAmounts(its);
+      for (const [k, r] of its.entries()) {
+        const amount = amts[k];
+        let p = prods.get(r.pid);
+        if (!p) { p = { productId: r.pid, code: "", name: "", unit: "", groupName: "", deductionCode: "", qty: 0, total: 0, orders: new Set(), buyers: new Set() }; prods.set(r.pid, p); }
+        p.code = r.pcode || ""; p.name = r.pname || r.product_name || ""; p.unit = r.p_unit != null ? r.p_unit : (r.i_unit || "");
+        p.groupName = r.gname || ""; p.deductionCode = r.deduction_code || "";
+        p.qty += Number(r.qty); p.total += amount; p.orders.add(r.oid); p.buyers.add(r.code);
+        allOrders.add(r.oid); allPersons.add(r.code); sums.total += amount;
+      }
+      sums.count = allOrders.size; sums.persons = allPersons.size; sums.products = prods.size;
+      const rows = [...prods.values()].map((p) => {
+        const qty = Math.round(p.qty * 100) / 100;
+        return { productId: p.productId, code: p.code, name: p.name, unit: p.unit, groupName: p.groupName, deductionCode: p.deductionCode, qty, orders: p.orders.size, buyers: p.buyers.size, total: p.total, avgPrice: qty > 0 ? Math.round(p.total / qty) : 0 };
+      }).sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name), "fa"));
+      return res.json({ mode: "prod", rows, total: rows.length, sums });
     }
     const [[t]] = await pool.query(`SELECT COUNT(*) AS c, COALESCE(SUM(o.total),0) AS total FROM goods_orders o ${W}`, vals);
     const items = await loadOrders(W, vals, pg.all ? 20000 : pg.size, pg.all ? 0 : pg.offset);
@@ -267,7 +299,7 @@ async function buildLines(conn, items, fallbackN = 1) {
   }
   return { lines, total: Math.round(total) };
 }
-// قسط هر کالا جداگانه: جمع کل (رند‌شده) و پیش‌پرداخت به نسبت مبلغ هر ردیف بین ردیف‌ها تقسیم می‌شود
+// قسط هر کالا جداگانه: جمع کل (بدون رند) و پیش‌پرداخت به نسبت مبلغ هر ردیف بین ردیف‌ها تقسیم می‌شود
 // (آخرین ردیف باقی‌ماندهٔ تقسیم را می‌گیرد تا جمع‌ها دقیق بماند)، سپس هر ردیف با تعداد اقساط خودش تقسیط می‌شود.
 function planLines(lines, total, down, step) {
   const raws = lines.map((l) => l.qty * l.price), sumRaw = raws.reduce((a, b) => a + b, 0) || 1;
@@ -316,7 +348,7 @@ inventory.post("/orders", async (req, res) => {
     { const hb = await heirBlock(conn, code); if (hb) { await conn.rollback(); return bad(res, hb, 409); } }
     const rd = await loadRounding(conn);
     const built = await buildLines(conn, inp.items, inp.installments);
-    const lines = built.lines, total = ceilStep(built.total, rd.roundGoods);   // رند جمع کل طبق تنظیمات
+    const lines = built.lines, total = built.total;   // v142: جمع کالا گرد نمی‌شود (مجموع تعداد × قیمت، به ریال صحیح)؛ فقط قسط طبق roundGoodsInst
     if (inp.down > total) { await conn.rollback(); return bad(res, "پیش‌پرداخت نمی‌تواند از جمع کل بیشتر باشد."); }
     const pl = planLines(lines, total, inp.down, rd.roundGoodsInst), instAmt = pl.inst;
     const number = await nextNumber(conn, "goods_orders", "order_number", inp.date);
@@ -348,7 +380,7 @@ inventory.put("/orders/:id", async (req, res) => {
     await conn.query("DELETE FROM goods_order_items WHERE order_id = ?", [o.id]);
     const rd = await loadRounding(conn);
     const built = await buildLines(conn, inp.items, inp.installments);
-    const lines = built.lines, total = ceilStep(built.total, rd.roundGoods);
+    const lines = built.lines, total = built.total;   // v142: بدون رند جمع کل
     if (inp.down > total) throw new Error("پیش‌پرداخت نمی‌تواند از جمع کل بیشتر باشد.");
     const pl = planLines(lines, total, inp.down, rd.roundGoodsInst), instAmt = pl.inst;
     await conn.query("UPDATE goods_orders SET order_date = ?, total = ?, down_payment = ?, installments = ?, installment_amount = ?, notes = ? WHERE id = ?",

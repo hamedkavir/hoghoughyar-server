@@ -1031,3 +1031,32 @@
   /* در گزارش جزئی کالا، ستون اقلام حداقل کوچک‌تر ولی همچنان خوانا باشد. */
   #page-goods #gg-body table.tbl td.u-minw160{min-width:130px!important}
 }
+
+
+/* ======================================================================
+   [23] quickLookV139 — دکمهٔ «ظاهر» در هدر (تغییر سریع رنگ، حالت تیره، اندازه و فشردگی)
+   فقط روی صفحه؛ عنصرهای تازه‌اند و ظاهر هیچ عنصر موجودی را عوض نمی‌کنند. رنگ‌ها همه از متغیرها (روشن/تیره).
+   ====================================================================== */
+@media screen{
+  .ql-wrap{position:relative;display:inline-flex}
+  .ql-wrap[hidden],.ql-btn[hidden],.ql-pop[hidden]{display:none}
+  .ql-btn{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer;box-shadow:var(--ui-shadow-btn)}
+  .ql-btn:hover,.ql-btn[aria-expanded="true"]{color:var(--ink);border-color:var(--ui-teal)}
+  .ql-btn .i{width:15px;height:15px}
+  .ql-pop{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:70;width:min(330px,92vw);box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--ui-radius);box-shadow:0 14px 34px -10px rgba(16,24,40,.32);padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+  .ql-sec{display:flex;flex-direction:column;gap:6px}
+  .ql-sec>b{font-size:12px;font-weight:600;color:var(--muted)}
+  .ql-dots{display:flex;flex-wrap:wrap;gap:8px}
+  .ql-dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+  .ql-dot.on{box-shadow:0 0 0 2px var(--ink)}
+  .ql-seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .ql-seg button{flex:1;background:transparent;border:0;padding:6px 4px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}
+  .ql-seg button+button{border-inline-start:1px solid var(--line)}
+  .ql-seg button.on{background:var(--ui-teal);color:#fff;font-weight:700}
+  .ql-foot{display:flex;justify-content:space-between;gap:8px}
+  .ql-btn:focus-visible,.ql-dot:focus-visible,.ql-seg button:focus-visible{outline:2px solid var(--focus,var(--ui-teal));outline-offset:2px}
+}
+@media screen and (max-width:700px){
+  .ql-wrap{position:static}
+  .ql-pop{position:fixed;inset-inline:10px;top:74px;width:auto}
+}
