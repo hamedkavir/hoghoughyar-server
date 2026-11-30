@@ -7,7 +7,7 @@
   },
   "css/theme.css": {
    "v": 156,
-   "sha256": "da5b72b888890ff0"
+   "sha256": "0606c34057d9f806"
   },
   "js/auth/permissions.js": {
    "v": 139,
@@ -123,7 +123,7 @@
   },
   "js/modules/schools.js": {
    "v": 156,
-   "sha256": "73384df747099da1"
+   "sha256": "3f6a3ad3b87c53a9"
   },
   "js/modules/services.js": {
    "v": 139,
@@ -167,7 +167,7 @@
   },
   "js/print/form-designer.js": {
    "v": 156,
-   "sha256": "8b2b68a5be54d8c2"
+   "sha256": "3ecbbffd65b7fc09"
   },
   "js/print/forms.js": {
    "v": 156,
