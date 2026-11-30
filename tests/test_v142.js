@@ -218,7 +218,7 @@ exports["v142/نسخه و کش: ?v=142 برای shortcuts.js و goods.js، قف�
     assert.strictEqual(lock.files[f].v, f === "js/inventory/goods.js" ? 143 : 142, f);
     assert.strictEqual(lock.files[f].sha256, crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "client", f), "utf8")).digest("hex").slice(0, 16), f);
   }
-  assert.strictEqual(require(path.join(ROOT, "server", "package.json")).version, "155.0.0");
+  assert.strictEqual(require(path.join(ROOT, "server", "package.json")).version, "156.0.0");
 };
 
 // ---------------------------------------------------------------- فروش کالا: بدون رند جمع، فقط رند قسط

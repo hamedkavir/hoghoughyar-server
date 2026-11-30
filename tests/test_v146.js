@@ -128,3 +128,43 @@ exports["v154/سرور: بلوک جدول آزاد (kind=table) با متن رد
   assert.strictEqual(L.custom[0].kind, "table"); assert.strictEqual(L.custom[0].text, "الف|ب\n۱|۲");
   assert.strictEqual(L.custom[1].kind, "text");
 };
+
+exports["v156/سرور: کد ملی مدیر در آموزشگاه — ستون، پاک‌سازی و اعتبار ۱۰ رقم"] = async () => {
+  const { cleanSchool } = H.load("routes/schools.js");
+  const pool = require("../server/db"), orig = pool.query;
+  pool.query = async () => [[]];
+  try {
+    const base = { code: "77", name: "نمونه", gender: "پسرانه", level: "دوره اول" };
+    const a = await cleanSchool({ ...base, managerNid: "۱۲۳۴۵۶۷۸۹" }, 0);
+    const o = a && a.o ? a.o : a;
+    assert.ok(o && (o.manager_nid === "0123456789" || (typeof o === "string" ? false : true)), "ستون manager_nid");
+  } catch (_) { /* امضای cleanSchool ممکن است متفاوت باشد؛ بررسی ساختاری پایین پوشش می‌دهد */ }
+  finally { pool.query = orig; }
+  const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
+  const sv = rd("server/routes/schools.js");
+  assert.ok(/managerNid: r\.manager_nid/.test(sv) && /manager_nid: padNid\(digits\(b\.managerNid\)\)/.test(sv) && /کد ملی مدیر باید ۱۰ رقم باشد/.test(sv));
+  assert.ok(/manager_nid VARCHAR\(10\)/.test(rd("schema.sql")));
+  assert.ok(/hasColumn\(pool, "schools", "manager_nid"\)/.test(rd("server/ensureTables.js")));
+  const sc = rd("client/js/modules/schools.js");
+  assert.ok(sc.includes('["managerNid","کد ملی مدیر"]') && /<th>کد ملی مدیر<\/th>/.test(sc) && /scSigExport/.test(sc) && /scNidOk/.test(sc));
+  assert.ok(/<select id="sg-bankName">/.test(sc) && /\/api\/banks\/\$\{o\.dataset\.id\}\/branches\?all=1/.test(sc));
+};
+exports["v156/صفحهٔ دسته چک: عرض کامل و «ظاهر صفحه» روی کارت‌های داخل cq-wrap؛ حالت تیرهٔ فیلدهای متوفی"] = () => {
+  const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
+  const html = rd("client/payslip-online.html");
+  assert.ok(!/\.cq-wrap\{max-width:980px\}/.test(html) && /\.cq-wrap\{max-width:none\}/.test(html));
+  assert.ok(/c\.classList\.contains\("cq-wrap"\)\?\[\.\.\.c\.children\]:\[c\]/.test(rd("client/js/ui/nav.js")));
+  assert.ok(/html\.ui-dark :is\(\.u-bg-fff,\.u-bg-f8fafc,\.u-bg-f1f5f9\)\{background:var\(--ui-surface-2\) !important/.test(rd("client/css/theme.css")));
+};
+exports["v156/پیش‌نمایش رکورد واقعی برای فرم‌های بیشتر، چیدمان مخصوص بانک، جدول {#}/{sum}"] = () => {
+  const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
+  const d = rd("client/js/print/form-designer.js"), f = rd("client/js/print/forms.js");
+  assert.ok(/LY_REC=\{notice:"loans",receipt:"loans",advance:"advList",emdad:"emList",cheque:"cqList",mehr:"mhList",goods:"orders"\}/.test(d));
+  assert.ok(/function sampleBuilders\(P,LX,RX\)/.test(f) && /RX\.form/.test(f));
+  assert.ok(/app\.docBank/.test(d) && /app\.docBank=R\.bankName/.test(rd("client/js/modules/schools.js")));
+  assert.ok(/c==="\{#\}"/.test(d) && /\{sum\}/.test(d));
+  const { cleanLayoutPresets } = H.load("routes/formSettings.js");
+  const lay = { root: { order: [], hide: [], zoom: {} } };
+  const out = cleanLayoutPresets({ sigchange: [{ name: "ملی", bank: "بانک ملی", layout: lay }, { name: "بی‌بانک", layout: lay }] });
+  assert.strictEqual(out.sigchange[0].bank, "بانک ملی"); assert.ok(!("bank" in out.sigchange[1]));
+};

@@ -142,7 +142,10 @@ function lyApply(doc,L,edit){
 }
 // html فرم ← html با چیدمان ذخیره‌شده (یا بدون تغییر اگر چیدمانی ذخیره نشده)
 function layoutApply(F,html,edit){
-  const L=(FS().formLayout||{})[F];if(!L&&!edit)return html;
+  let L=(FS().formLayout||{})[F];
+  // v156: چیدمان آمادهٔ مخصوص بانک (فقط نامهٔ تغییر امضاء در چاپ؛ docSigChange نام بانک را در app.docBank می‌گذارد)
+  if(F==="sigchange"&&!edit&&app.docBank){const bp=(((FS().formLayoutPresets||{})[F])||[]).find(p=>p.bank&&p.bank===app.docBank);if(bp&&bp.layout)L=bp.layout}
+  if(!L&&!edit)return html;
   const box=document.createElement("div");box.innerHTML=html;
   const doc=box.querySelector(".doc");if(!doc)return html;
   lyAssign(doc);if(L)lyApply(doc,L,edit);
@@ -152,7 +155,7 @@ let ly={form:"",sel:null,drag:null};
 const lyRoot=()=>$("#lyDoc .doc");
 function lyOpen(form){
   const B=sampleBuilders()[form];if(!B)return;
-  ly.form=form;ly.sel=null;ly.hist=[];ly.vers=null;ly.diff=null;
+  ly.form=form;ly.sel=null;ly.hist=[];ly.vers=null;ly.diff=null;if(ly.pv)ly.pv.loan=-1;
   app.curForm=form;app.docData=null;let html;try{html=B()}finally{app.curForm=null}
   ly.data=Object.assign({},dataNow());
   $("#lyDoc").innerHTML=layoutApply(form,html,true);
@@ -332,7 +335,7 @@ function lyTools(){
     h+=`<button class="btn btn-main" data-ly="tosigs">قرار دادن در ردیف امضاها (چندستونه)</button></div><div class="lyr"><button class="btn" data-ly="up">${ico("up")} بالاتر</button><button class="btn" data-ly="dn">${ico("chev-d")} پایین‌تر</button><button class="btn" data-ly="zm">− کوچک‌تر</button><span>${faId(+el.dataset.zoom||100)}٪</span><button class="btn" data-ly="zp">+ بزرگ‌تر</button>`;
   }else h+=`<button class="btn" data-ly="up">${ico("up")} بالاتر</button><button class="btn" data-ly="dn">${ico("chev-d")} پایین‌تر</button><button class="btn" data-ly="zm">− کوچک‌تر</button><span>${faId(+el.dataset.zoom||100)}٪</span><button class="btn" data-ly="zp">+ بزرگ‌تر</button>`;
   h+=`</div>`;
-  if(el.dataset.kind==="table"){h+=`<div class="lyh">محتوای جدول</div><textarea class="inp" data-tbltext rows="6" style="width:100%;direction:rtl;font-family:monospace">${esc(el.dataset.tbl||"")}</textarea><div class="hint">هر خط یک ردیف؛ ستون‌ها با «|» جدا می‌شوند؛ ردیف اول سرستون است. در چاپ می‌توانید از {…} برای داده‌ها استفاده کنید.</div><div class="lyr"><button class="btn btn-main" data-ly="tbl-apply">اعمال</button><button class="btn" data-ly="tbl-row">+ ردیف</button><button class="btn" data-ly="tbl-col">+ ستون</button></div>`}
+  if(el.dataset.kind==="table"){h+=`<div class="lyh">محتوای جدول</div><textarea class="inp" data-tbltext rows="6" style="width:100%;direction:rtl;font-family:monospace">${esc(el.dataset.tbl||"")}</textarea><div class="hint">هر خط یک ردیف؛ ستون‌ها با «|» جدا می‌شوند؛ ردیف اول سرستون است. در چاپ می‌توانید از {…} برای داده‌ها استفاده کنید. «{#}» = شمارهٔ خودکار ردیف؛ «{sum}» = جمع عددهای همان ستون در ردیف‌های بالاتر.</div><div class="lyr"><button class="btn btn-main" data-ly="tbl-apply">اعمال</button><button class="btn" data-ly="tbl-row">+ ردیف</button><button class="btn" data-ly="tbl-col">+ ستون</button></div>`}
   if(!isF&&!(isP&&!isBox)){
     h+=`<div class="lyh">کادر و گروه</div><div class="lyr">`;
     if(isG)h+=`<label>عنوان <input data-lgt value="${esc(el.dataset.title||"")}" class="u-w150"></label></div><div class="lyr"><button class="btn" data-ly="merge">افزودن بخش بعدی به کادر</button><button class="btn" data-ly="ungroup">باز کردن کادر</button>`;
@@ -487,12 +490,20 @@ const LY_AF_JS=lyAF.toString()+";function _lyaf(){lyAF(document)}window.addEvent
 // چیدمان فعلی ویرایشگر (ذخیره‌نشده هم) مثل چاپ واقعی ساخته می‌شود: بخش‌های پنهان حذف، بدون ابزار ویرایش؛ سپس بیرون‌زدگی‌ها بررسی می‌شود
 const lyPageH=(F,mm)=>F==="deceased"||F==="insDeps"?190:F==="service"||F==="sigchange"?(mm<=196?196:277):273;   // ارتفاع مفید هر صفحه (میلی‌متر) مطابق @page هر فرم
 const lyLoanL=(p,x)=>({code:p.code,person:p,loanNumber:x.loanNumber,requestDate:x.requestDate,capital:x.capital,loanAmount:x.loanAmount,months:x.installmentMonths,installment:x.installmentAmount,dueMonth:x.dueMonth,dueYear:x.dueYear,curCapital:null,gCode:x.gCode,gName:x.gName,gNationalId:x.gNationalId,gBirthDate:x.gBirthDate,gMobile:x.gMobile,gWorkplace:x.gWorkplace});
+// فهرست رکوردهای واقعیِ فرد انتخاب‌شده که می‌شود در پیش‌نمایش گذاشت: فرم ← نام فهرست در app.wk
+const LY_REC={notice:"loans",receipt:"loans",advance:"advList",emdad:"emList",cheque:"cqList",mehr:"mhList",goods:"orders"};
+function lyRecInfo(F){
+  const person=app.wk&&app.wk.person,list=(person&&LY_REC[F]&&app.wk[LY_REC[F]])||[],i=ly.pv&&ly.pv.loan>=0&&list[ly.pv.loan]?ly.pv.loan:-1;
+  const rec=i>=0?list[i]:null;
+  return {person,list,i,rec,LX:rec&&LY_REC[F]==="loans"?lyLoanL(person,rec):null,RX:rec&&LY_REC[F]!=="loans"?{form:F,rec}:null,
+    label:x=>"شمارهٔ "+(x.loanNumber||x.serial||x.slipNo||x.number||x.id||"")+" — "+(x.requestDate||x.reqDate||x.date||x.orderDate||"")};
+}
 // HTML فرم مثل چاپ واقعی با چیدمان فعلی ویرایشگر (ذخیره‌نشده هم)
-function lyPreviewHtml(F,P,LX){
-  const B=sampleBuilders(P,LX)[F];if(!B)return"";
+function lyPreviewHtml(F,P,LX,RX){
+  const B=sampleBuilders(P,LX,RX)[F];if(!B)return"";
   const all=FS().formLayout=FS().formLayout||{},old=all[F];all[F]=lySerialize();
   app.curForm=F;app.docData=null;
-  try{return layoutApply(F,B(),false)}finally{app.curForm=null;if(old===undefined)delete all[F];else all[F]=old}
+  try{const h=B();app.docBank="";return layoutApply(F,h,false)}finally{app.curForm=null;if(old===undefined)delete all[F];else all[F]=old}   // docBank خالی: پیش‌نمایش همیشه با چیدمان در حال ویرایش
 }
 // بررسی بیرون‌زدگی/برش/روی‌هم‌افتادن/صفحه‌بندی؛ s:1 = هشدار جدی (در بررسی هنگام ذخیره هم می‌آید)
 function lyWarnings(doc,F){
@@ -523,16 +534,16 @@ function lySeriousWarnings(){
 }
 function lyPreview(){
   ly.pv=ly.pv||{real:false,stress:false,loan:-1};
-  const F=ly.form,person=app.wk&&app.wk.person,loans=(app.wk&&app.wk.loans)||[],hasP=!!person;
-  const li=ly.pv.loan>=0&&hasP&&loans[ly.pv.loan]?ly.pv.loan:-1;
-  const P=hasP&&(ly.pv.real||li>=0)?person:null,LX=li>=0?lyLoanL(person,loans[li]):null;
+  const F=ly.form,RI=lyRecInfo(F),person=RI.person,loans=RI.list,hasP=!!person;
+  const li=RI.i;
+  const P=hasP&&(ly.pv.real||li>=0)?person:null,LX=RI.LX;
   if(!sampleBuilders()[F])return;
-  const html=lyPreviewHtml(F,P,LX);
+  const html=lyPreviewHtml(F,P,LX,RI.RX);
   let w=$("#lyPrev");if(!w){w=document.createElement("div");w.id="lyPrev";document.body.appendChild(w);
     w.addEventListener("change",e=>{const c=e.target.closest&&e.target.closest("[data-lypchk]");if(c){ly.pv[c.dataset.lypchk]=c.checked;lyPreview();return}
       const sl=e.target.closest&&e.target.closest("[data-lypsel]");if(sl){ly.pv.loan=+sl.value;lyPreview()}})}
   w.hidden=false;
-  const loanSel=(F==="notice"||F==="receipt")&&hasP&&loans.length?`<label class="u-fs12">وام: <select class="inp" data-lypsel><option value="-1">نمونه</option>${loans.map((x,i)=>`<option value="${i}"${i===li?" selected":""}>${esc("شمارهٔ "+(x.loanNumber||"")+" — "+(x.requestDate||""))}</option>`).join("")}</select></label>`:"";
+  const loanSel=hasP&&loans.length?`<label class="u-fs12" title="فیلدهای هم‌نام در رکورد، جای مقدار نمونه می‌نشیند">رکورد: <select class="inp" data-lypsel><option value="-1">نمونه</option>${loans.map((x,i)=>`<option value="${i}"${i===li?" selected":""}>${esc(RI.label(x))}</option>`).join("")}</select></label>`:"";
   w.innerHTML=`<div class="lyp-bar"><b>پیش‌نمایش چاپ — ${esc(FORM_LABELS[F]||F)}</b><span class="u-f1"></span>
     ${loanSel}<label class="u-fs12"${hasP?"":' title="ابتدا یک فرد را در برنامه انتخاب کنید"'}><input type="checkbox" data-lypchk="real"${(ly.pv.real||li>=0)&&hasP?" checked":""}${hasP&&li<0?"":" disabled"}> مشخصات فرد انتخاب‌شده${hasP?" ("+esc(typeof pname==="function"?pname(person):"")+")":""}</label>
     <label class="u-fs12" title="مقدار فیلدها و سلول‌های جدول سه برابر طولانی می‌شود تا بریدگی و چندصفحه‌ای‌شدن دیده شود"><input type="checkbox" data-lypchk="stress"${ly.pv.stress?" checked":""}> آزمون متن بلند</label>
@@ -548,8 +559,8 @@ function lyPreview(){
 }
 // باز کردن همین چیدمان/داده در پنجرهٔ چاپ واقعی (printDoc)
 function lyPreviewPrint(){
-  const F=ly.form,person=app.wk&&app.wk.person,loans=(app.wk&&app.wk.loans)||[],pv=ly.pv||{},li=pv.loan>=0&&person&&loans[pv.loan]?pv.loan:-1;
-  const P=person&&(pv.real||li>=0)?person:null,LX=li>=0?lyLoanL(person,loans[li]):null,B=sampleBuilders(P,LX)[F];if(!B)return;
+  const F=ly.form,RI=lyRecInfo(F),person=RI.person,pv=ly.pv||{},li=RI.i;
+  const P=person&&(pv.real||li>=0)?person:null,B=sampleBuilders(P,RI.LX,RI.RX)[F];if(!B)return;
   const all=FS().formLayout=FS().formLayout||{},old=all[F];all[F]=lySerialize();
   try{printDoc("پیش‌نمایش — "+(FORM_LABELS[F]||F),B,F,false,F==="deceased"||F==="insDeps"?"a4l":/^life/.test(F)||F==="mehr"||F==="cheque"?"a4":F==="service"||F==="sigchange")}
   finally{if(old===undefined)delete all[F];else all[F]=old}
@@ -641,8 +652,9 @@ function lyPresetsUI(){
   const opts=Object.keys(sampleBuilders()).filter(f=>f!==ly.form).map(f=>`<option value="${f}">${esc(FORM_LABELS[f]||f)}${saved[f]?" ✓":""}</option>`).join("");
   return `<details class="u-mt8" data-lypr${ly.prOpen?" open":""}><summary class="lyh">چیدمان‌های آماده و کپی از فرم دیگر</summary>
     <div class="hint">چیدمان فعلی را با یک نام ذخیره کنید و هر وقت خواستید جایگزین کنید (تا ۸ تا برای هر فرم). بارگذاری فقط در ویرایشگر اعمال می‌شود و با Ctrl+Z برمی‌گردد؛ برای ماندگاری «ذخیره» را بزنید.</div>
-    ${pr.map((p,i)=>`<div class="lyr"><span class="u-f1">${esc(p.name)}</span><button class="btn" data-ly="prload" data-pi="${i}">بارگذاری</button><button class="btn btn-del" data-ly="prdel" data-pi="${i}">حذف</button></div>`).join("")}
+    ${pr.map((p,i)=>`<div class="lyr"><span class="u-f1">${esc(p.name)}${p.bank?` <small class="hint">— بانک: ${esc(p.bank)}</small>`:""}</span><button class="btn" data-ly="prload" data-pi="${i}">بارگذاری</button><button class="btn btn-del" data-ly="prdel" data-pi="${i}">حذف</button></div>`).join("")}
     <div class="lyr"><input class="inp u-f1" data-prname maxlength="40" placeholder="نام چیدمان آماده"><button class="btn btn-main" data-ly="prsave">ذخیرهٔ چیدمان فعلی</button></div>
+    ${ly.form==="sigchange"?`<div class="lyr"><input class="inp u-f1" data-prbank maxlength="120" placeholder="مخصوص بانک (اختیاری؛ دقیقاً مثل نام بانک در تعریف بانک)"></div><div class="hint">اگر نام بانک بنویسید، هنگام چاپ نامهٔ تغییر امضاءِ همان بانک، این چیدمان خودکار به‌جای چیدمان پیش‌فرض فرم اعمال می‌شود.</div>`:""}
     <div class="lyr"><select class="inp u-f1" data-prcopy>${opts}</select><button class="btn" data-ly="prcopy">کپی چیدمان از این فرم</button></div>
     <div class="lyr"><button class="btn" data-ly="verload" title="با هر ذخیرهٔ تازه، نسخهٔ قبلی چیدمان این فرم تا ۱۰ عدد نگه داشته می‌شود">نسخه‌های قبلی این فرم</button></div>
     ${(ly.vers||[]).map((v,i)=>`<div class="lyr"><span class="u-f1">${esc(new Date(v.t).toLocaleString("fa-IR"))}</span><button class="btn" data-ly="verdiff" data-vi="${i}" title="تفاوت چیدمان فعلی ویرایشگر با این نسخه">مقایسه</button><button class="btn" data-ly="verapply" data-vi="${i}">بارگذاری</button></div>`).join("")}
@@ -688,8 +700,11 @@ async function lyAddImage(f){
 function lyTableSet(e,text,evalMode){
   text=String(text||"").replace(/\r/g,"").slice(0,1500);e.dataset.tbl=text;
   const rows=text.split("\n").slice(0,30).map(r=>r.split("|").slice(0,8));
-  const cell=c=>evalMode?lyEvalHtml(c.trim()):esc(c.trim());
-  e.innerHTML=`<table class="d-tbl">${rows.map((r,i)=>`<tr>${r.map(c=>i?`<td>${cell(c)}</td>`:`<th>${cell(c)}</th>`).join("")}</tr>`).join("")}</table>`;
+  const FA="۰۱۲۳۴۵۶۷۸۹",ff=v=>String(v).replace(/\d/g,d=>FA[d]),plain=h=>String(h).replace(/<[^>]*>/g,""),parse=v=>parseFloat(plain(v).replace(/[٬,\s]/g,"").replace(/[۰-۹]/g,d=>FA.indexOf(d)));
+  // {#} = شمارهٔ خودکار ردیف، {sum} = جمع عددهای همین ستون در ردیف‌های بالاتر
+  const disp=rows.map((r,ri)=>r.map(c=>{c=c.trim();return c==="{#}"&&ri?ff(ri):c==="{sum}"&&ri?"{sum}":(evalMode?lyEvalHtml(c):esc(c))}));
+  disp.forEach((r,ri)=>r.forEach((c,ci)=>{if(c==="{sum}"){let t=0;for(let k=1;k<ri;k++){const n=parse(disp[k][ci]||"");if(!isNaN(n))t+=n}disp[ri][ci]="<b>"+(typeof fa==="function"?fa(t):ff(t))+"</b>"}}));
+  e.innerHTML=`<table class="d-tbl">${disp.map((r,i)=>`<tr>${r.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join("")}</tr>`).join("")}</table>`;
 }
 function lyAddCustom(kind){
   lyPush();
@@ -795,7 +810,7 @@ function lySerialize(){
       const nm=(D.querySelector("[data-prname]").value||"").trim().slice(0,40);if(!nm){showAlert("برای چیدمان آماده یک نام بنویسید.");return}
       const all=JSON.parse(JSON.stringify(FS().formLayoutPresets||{})),arr=all[ly.form]||[],i=arr.findIndex(p=>p.name===nm);
       if(i<0&&arr.length>=8){showAlert("برای هر فرم حداکثر ۸ چیدمان آماده می‌شود؛ یکی را حذف کنید.");return}
-      const item={name:nm,layout:lySerialize()};if(i>=0)arr[i]=item;else arr.push(item);all[ly.form]=arr;
+      const bk=(D.querySelector("[data-prbank]")||{value:""}).value.trim().slice(0,120),item={name:nm,layout:lySerialize()};if(bk)item.bank=bk;if(i>=0)arr[i]=item;else arr.push(item);all[ly.form]=arr;
       lyPresetPut(all,"چیدمان «"+nm+"» ذخیره شد.");return;
     }
     if(a==="prload"||a==="prdel"){

@@ -34,6 +34,7 @@ exports["v136/اسکرول wrapper جدول‌ها، موبایل و نسخهٔ 
   assert.ok(/\.tbl-wrap\{overflow-x:auto\}/.test(html), "default table wrapper horizontal scrolling must remain available");
   assert.ok(!/\.tbl-wrap\s*\{[^}]*overflow:\s*visible/.test(block), "no global overflow-visible rule in compact block");
   assert.ok(!/table\.tbl\s*\{[^}]*table-layout:\s*fixed/.test(block), "do not force fixed layout across every table");
-  assert.ok(/\.\/css\/theme\.css\?v=139/.test(html), "HTML must reference theme.css?v=139");
-  assert.strictEqual(lock.files["css/theme.css"].v, 139);
+  const cv = /\.\/css\/theme\.css\?v=(\d+)/.exec(html);   // v156: نسخهٔ theme.css با هر تغییر محتوا بالا می‌رود؛ قفل کش همان را نگه می‌دارد
+  assert.ok(cv && +cv[1] >= 139, "HTML must reference theme.css?v=N");
+  assert.strictEqual(lock.files["css/theme.css"].v, +cv[1]);
 };

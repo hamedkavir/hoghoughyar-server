@@ -1060,3 +1060,10 @@
   .ql-wrap{position:static}
   .ql-pop{position:fixed;inset-inline:10px;top:74px;width:auto}
 }
+
+/* v156: حالت تیره — کلاس‌های پس‌زمینهٔ روشنِ ثابت (u-bg-fff / u-bg-f8fafc / u-bg-f1f5f9) در «مشخصات متوفی» و کارت وارثان و فهرست شعبهٔ دسته چک
+   با !important سفید می‌ماندند و متن روشن روی زمینهٔ سفید خوانده نمی‌شد؛ این‌جا به توکن‌های تیره برمی‌گردند (فقط روی صفحه؛ چاپ دست‌نخورده) */
+@media screen{
+  html.ui-dark :is(.u-bg-fff,.u-bg-f8fafc,.u-bg-f1f5f9){background:var(--ui-surface-2) !important;color:var(--ink) !important}
+  html.ui-dark input:is(.u-bg-fff,.u-bg-f8fafc,.u-bg-f1f5f9){-webkit-text-fill-color:var(--ink);opacity:1}
+}

@@ -6,8 +6,8 @@
    "sha256": "e038aed0f0833fdb"
   },
   "css/theme.css": {
-   "v": 139,
-   "sha256": "2fe4dc69d42ff195"
+   "v": 156,
+   "sha256": "da5b72b888890ff0"
   },
   "js/auth/permissions.js": {
    "v": 139,
@@ -122,8 +122,8 @@
    "sha256": "bf0857add8192e0b"
   },
   "js/modules/schools.js": {
-   "v": 155,
-   "sha256": "a3b141ef57715f25"
+   "v": 156,
+   "sha256": "73384df747099da1"
   },
   "js/modules/services.js": {
    "v": 139,
@@ -166,12 +166,12 @@
    "sha256": "1d3faafc586c22e7"
   },
   "js/print/form-designer.js": {
-   "v": 155,
-   "sha256": "192adefe25ebfaa8"
+   "v": 156,
+   "sha256": "8b2b68a5be54d8c2"
   },
   "js/print/forms.js": {
-   "v": 155,
-   "sha256": "43f7947a5afcbc69"
+   "v": 156,
+   "sha256": "455a1c169f6020b9"
   },
   "js/reports/closings.js": {
    "v": 123,
@@ -202,8 +202,8 @@
    "sha256": "4fd51570d3f6089e"
   },
   "js/ui/nav.js": {
-   "v": 139,
-   "sha256": "c94cb607eba080d5"
+   "v": 156,
+   "sha256": "a99c4a7dcf66a51a"
   },
   "js/ui/shortcuts.js": {
    "v": 142,

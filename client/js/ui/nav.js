@@ -146,7 +146,7 @@ const WKL_PAGES=["advance","goods","loanform","emdad","mehr","cheque","changes",
   "dashboard","vefagh","dcodes","statushistory","deceased","schools","institutions","inventory","reports","closing","loans","banks","import"];   // v139: داشبورد و بقیهٔ صفحه‌ها (فرم پرسنلی ویرایشگر جداگانهٔ خودش را دارد)
 const WKL_DEEP=["dashboard"];   // کارت‌های داشبورد داخل شبکه‌های دو ستونه‌اند؛ در این صفحه همهٔ کارت‌های سطح‌بالا (نه تودرتو) مدیریت می‌شوند و «جایگاه»ها با هم عوض می‌شوند
 const wklRoot=pg=>$("#wk-"+pg)||$("#page-"+pg);
-const wklCardEls=(root,pg)=>(WKL_DEEP.includes(pg)?[...root.querySelectorAll(".card")].filter(c=>!c.parentElement.closest(".card")):[...root.children].filter(c=>c.classList.contains("card"))).filter(c=>c.querySelector(":scope>h2"));
+const wklCardEls=(root,pg)=>(WKL_DEEP.includes(pg)?[...root.querySelectorAll(".card")].filter(c=>!c.parentElement.closest(".card")):[...root.children].flatMap(c=>c.classList.contains("cq-wrap")?[...c.children]:[c]).filter(c=>c.classList.contains("card"))).filter(c=>c.querySelector(":scope>h2"));   // v156: صفحهٔ دسته چک کارت‌ها را داخل .cq-wrap دارد
 const wklState={edit:{},draft:{}},wklObs={};
 const wklH=t=>{let h=5381;for(const c of String(t))h=((h<<5)+h+c.charCodeAt(0))|0;return "k"+(h>>>0).toString(36)};
 const wklBase=()=>({cards:{order:[],hide:[]},tables:{}});

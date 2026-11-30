@@ -93,7 +93,7 @@ const DDL = [
      level VARCHAR(100) NOT NULL DEFAULT '', school_type VARCHAR(60) NOT NULL DEFAULT '',
      address VARCHAR(500) NOT NULL DEFAULT '',
      manager_code VARCHAR(30) NOT NULL DEFAULT '', manager_first VARCHAR(100) NOT NULL DEFAULT '', manager_last VARCHAR(100) NOT NULL DEFAULT '',
-     manager_mobile VARCHAR(20) NOT NULL DEFAULT '', manager_type VARCHAR(40) NOT NULL DEFAULT '',
+     manager_mobile VARCHAR(20) NOT NULL DEFAULT '', manager_type VARCHAR(40) NOT NULL DEFAULT '', manager_nid VARCHAR(10) NOT NULL DEFAULT '',
      phone VARCHAR(30) NOT NULL DEFAULT '', postal_code VARCHAR(15) NOT NULL DEFAULT '',
      shift VARCHAR(80) NOT NULL DEFAULT '', opposite_shift VARCHAR(120) NOT NULL DEFAULT '',
      classes INT NOT NULL DEFAULT 0, students INT NOT NULL DEFAULT 0,
@@ -562,6 +562,7 @@ async function ensureTables(pool) {
   for (const sql of DDL) await pool.query(sql);
 
   // v154: کد ملی امضاکنندگان حساب آموزشگاه (مدیر، نمایندهٔ معلمان، نمایندهٔ انجمن اولیاء)
+  if (!(await hasColumn(pool, "schools", "manager_nid"))) await pool.query("ALTER TABLE schools ADD COLUMN manager_nid VARCHAR(10) NOT NULL DEFAULT ''");   // v156: کد ملی مدیر آموزشگاه
   if (!(await hasColumn(pool, "school_sig_changes", "manager_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN manager_nid VARCHAR(10) NOT NULL DEFAULT ''");
   if (!(await hasColumn(pool, "school_sig_changes", "teacher_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN teacher_nid VARCHAR(10) NOT NULL DEFAULT ''");
   if (!(await hasColumn(pool, "school_sig_changes", "parents_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN parents_nid VARCHAR(10) NOT NULL DEFAULT ''");

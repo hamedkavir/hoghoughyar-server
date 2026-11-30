@@ -20,7 +20,7 @@ const date = (v) => toLatinDigits(String(v == null ? "" : v).trim()).slice(0, 10
 
 const schoolJSON = (r) => ({
   id: r.id, code: r.code, name: r.name, area: r.area, gender: r.gender, level: r.level, schoolType: r.school_type, address: r.address,
-  managerCode: r.manager_code, managerFirst: r.manager_first, managerLast: r.manager_last, managerMobile: r.manager_mobile, managerType: r.manager_type,
+  managerCode: r.manager_code, managerNid: r.manager_nid || "", managerFirst: r.manager_first, managerLast: r.manager_last, managerMobile: r.manager_mobile, managerType: r.manager_type,
   phone: r.phone, postalCode: r.postal_code, shift: r.shift, oppositeShift: r.opposite_shift, classes: r.classes, students: r.students,
   account: r.account, notes: r.notes || "",
 });
@@ -29,7 +29,7 @@ function cleanSchool(b) {
   const o = {
     code: digits(b.code).slice(0, 30), name: txt(b.name, 200), area: txt(b.area, 100), gender: txt(b.gender, 20), level: txt(b.level, 100),
     school_type: txt(b.schoolType, 60), address: txt(b.address, 500),
-    manager_code: digits(b.managerCode).slice(0, 30), manager_first: txt(b.managerFirst, 100), manager_last: txt(b.managerLast, 100),
+    manager_code: digits(b.managerCode).slice(0, 30), manager_nid: padNid(digits(b.managerNid)), manager_first: txt(b.managerFirst, 100), manager_last: txt(b.managerLast, 100),
     manager_mobile: mobile(b.managerMobile), manager_type: txt(b.managerType, 40),
     phone: digits(b.phone).slice(0, 30), postal_code: digits(b.postalCode).slice(0, 15),
     shift: txt(b.shift, 80), opposite_shift: txt(b.oppositeShift, 120), classes: intv(b.classes), students: intv(b.students),
@@ -37,10 +37,11 @@ function cleanSchool(b) {
   };
   if (!o.code) return "کد آموزشگاه را وارد کنید.";
   if (!o.name) return "نام آموزشگاه را وارد کنید.";
+  if (o.manager_nid && !isNid10(o.manager_nid)) return "کد ملی مدیر باید ۱۰ رقم باشد.";
   if (o.account && !isAccount13(o.account)) return "شمارهٔ حساب باید دقیقاً ۱۳ رقم باشد.";
   return o;
 }
-const COLS = ["code", "name", "area", "gender", "level", "school_type", "address", "manager_code", "manager_first", "manager_last", "manager_mobile", "manager_type", "phone", "postal_code", "shift", "opposite_shift", "classes", "students", "account", "notes"];
+const COLS = ["code", "name", "area", "gender", "level", "school_type", "address", "manager_code", "manager_nid", "manager_first", "manager_last", "manager_mobile", "manager_type", "phone", "postal_code", "shift", "opposite_shift", "classes", "students", "account", "notes"];
 const dupErr = (e) => e && (e.code === "ER_DUP_ENTRY" || /duplicate/i.test(e.message || ""));
 
 /* ---------- تغییر امضاء ---------- */
@@ -164,3 +165,4 @@ router.post("/import", async (req, res) => {
 
 module.exports = router;
 module.exports.cleanSig = cleanSig;   // v154: برای آزمون
+module.exports.cleanSchool = cleanSchool;

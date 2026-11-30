@@ -403,6 +403,6 @@ exports["v143/نسخه و کش: ?v=143 برای goods.js، قفل کش (با ه�
   for (const f of ["js/inventory/goods.js", "js/ui/shortcuts.js"]) {
     assert.strictEqual(lock.files[f].sha256, crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "client", f), "utf8")).digest("hex").slice(0, 16), f);
   }
-  assert.strictEqual(require(path.join(ROOT, "server", "package.json")).version, "155.0.0");   // v146: نسخهٔ بسته جلو رفت
-  assert.strictEqual(require(path.join(ROOT, "server", "package-lock.json")).version, "155.0.0");   // v146: نسخهٔ بسته جلو رفت
+  assert.strictEqual(require(path.join(ROOT, "server", "package.json")).version, "156.0.0");   // v146: نسخهٔ بسته جلو رفت
+  assert.strictEqual(require(path.join(ROOT, "server", "package-lock.json")).version, "156.0.0");   // v146: نسخهٔ بسته جلو رفت
 };

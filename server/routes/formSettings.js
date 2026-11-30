@@ -156,7 +156,7 @@ function cleanLayoutPresets(v) {
       if (!p || typeof p !== "object" || !p.layout || typeof p.layout !== "object") continue;
       const name = cs(p.name, 40); if (!name || seen.has(name)) continue;
       const L = cleanFormLayout({ [f]: p.layout })[f]; if (!L) continue;
-      seen.add(name); arr.push({ name, layout: L });
+      seen.add(name); const it = { name, layout: L }; const bank = cs(p.bank, 120); if (bank) it.bank = bank; arr.push(it);
     }
     if (arr.length) out[f] = arr;
   }

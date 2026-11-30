@@ -39,6 +39,7 @@ def ok(c,m):
     if not c: BAD.append(m)
 with sync_playwright() as pw:
     b,pg,errs=open_app(pw)
+    pg.evaluate("()=>{window.__apiOrig=api}")
     pg.evaluate("app.fs=Object.assign({},app.fs||{},{formLayout:{},formSigs:{},formHidden:{},formTexts:{},formExtras:{},formFields:{},signatories:[],orgName:'سازمان نمونه',fundName:'صندوق نمونه',managerTitle:'مدیر',managerName:'نام مدیر'})")
     # ---------- A: سربرگ
     pg.evaluate("lyOpen('sigchange')")
@@ -504,6 +505,64 @@ with sync_playwright() as pw:
     pg.click("#lyTools [data-ly=verdiff]")
     dt=pg.evaluate("document.querySelector('#lyTools .ly-diff').innerText")
     ok('نمایان می‌شود' in dt and 'اندازهٔ قلم' in dt, "AE1 version diff lists changes: %s"%dt.replace('\n',' | '))
+    # ---- v156: مدارس (بانک از تعریف بانک، کد ملی مدیر، اکسل)، دسته چک، حالت تیرهٔ متوفی، جدول محاسبه‌ای، رکورد واقعی، چیدمان مخصوص بانک
+    pg.evaluate("document.querySelectorAll('.modalWrap').forEach(m=>m.remove())")
+    pg.evaluate("""()=>{window.__x=null;xlsxExport=async(...a)=>{window.__x=a};showAlert=()=>{};showConfirm=(m,cb)=>cb();
+      app.banks=[{id:1,code:'017',name:'بانک ملی'},{id:2,code:'018',name:'بانک تجارت'}];
+      window.__api0=api;api=async(m,u,b)=>{if(/\/api\/banks\/2\/branches/.test(String(u)))return {items:[{code:'201',name:'شعبه مرکزی'},{code:'202',name:'شعبه ولیعصر'}]};if(/\/api\/banks\/1\/branches/.test(String(u)))return {items:[{code:'101',name:'شعبه ملی یک'}]};return Object.assign({},app.fs,b||{})};
+      app.sc={tab:'sig',q:'',sq:'',cur:null,items:[{id:1,code:'11',name:'نمونه',area:'',gender:'',level:'',managerCode:'5',managerNid:'0012345679',managerFirst:'الف',managerLast:'ب',managerMobile:'',account:''}],
+        sigs:[{id:5,schoolId:1,schoolName:'نمونه',schoolCode:'11',regNo:'9',letterNo:'',reqDate:'1405/09/08',bankName:'بانک ملی',bankCode:'017',branch:'شعبه ملی یک',account:'',managerCode:'5',managerName:'الف ب',managerNid:'0012345679',teacherCode:'',teacherName:'ج',teacherNid:'0012345680',parentsName:'د',parentsNid:'',notes:''}],sigSchool:null,sigCur:null};
+      app.sc.sigSchool=app.sc.items[0];scDrawSig()}""")
+    pg.wait_for_timeout(400)
+    r=pg.evaluate("""()=>{const s=document.querySelector('#sg-bankName');return s?[s.tagName,[...s.options].map(o=>o.textContent.trim())]:null}""")
+    ok(r and r[0]=='SELECT' and 'بانک تجارت' in r[1] and 'بانک ملی' in r[1], "SC1 bank list comes from the bank definitions: %s"%r)
+    pg.evaluate("""()=>{const s=document.querySelector('#sg-bankName');s.value='بانک تجارت';s.dispatchEvent(new Event('change',{bubbles:true}))}"""); pg.wait_for_timeout(400)
+    r=pg.evaluate("""()=>[document.querySelector('#sg-bankCode').value,[...document.querySelectorAll('#sg-dl-br option')].map(o=>o.value)]""")
+    ok(r[0]=='018' and r[1]==['شعبه مرکزی','شعبه ولیعصر'], "SC2 picking a bank fills its code and branch suggestions: %s"%r)
+    ok(pg.evaluate("!!document.querySelector('#sg-managerNid')&&!!document.querySelector('#sg-teacherNid')&&!!document.querySelector('#sg-parentsNid')"), "SC3 three national-ID inputs")
+    pg.evaluate("scDrawSigTab()")
+    pg.evaluate("document.querySelector('[data-sc=sg-xls]').click()"); pg.wait_for_timeout(300)
+    x=pg.evaluate("window.__x")
+    ok(x and 'کد ملی مدیر' in x[2] and 'کد ملی نمایندهٔ معلمان' in x[2] and len(x[3])==1 and '0012345679' in x[3][0], "SC4 signature-change history excel export (headers+rows): %d cols"%(len(x[2]) if x else 0))
+    pg.evaluate("window.__x=null;app.sc.tab='list';scDrawList()")
+    th=pg.evaluate("[...document.querySelectorAll('#wk-schools thead th')].map(t=>t.textContent.trim())")
+    ok('کد ملی مدیر' in th, "SC5 schools table has the manager national-ID column: %s"%th)
+    ok('0012345679' in pg.evaluate("document.querySelector('#sc-tbody').innerText.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))"), "SC6 and shows its value")
+    pg.evaluate("scExport()"); pg.wait_for_timeout(300)
+    x=pg.evaluate("window.__x")
+    ok(x and 'کد ملی مدیر' in x[2], "SC7 schools excel export includes the column")
+    ok(pg.evaluate("scNidOk('1234567891')&&!scNidOk('1234567890')&&!scNidOk('1111111111')&&!scNidOk('123')"), "SC8 national-ID check digit")
+    # cheque page
+    pg.evaluate("document.querySelector('#lyDlg').hidden=true;document.querySelectorAll('#lyPrev').forEach(x=>x.hidden=true)"); pg.evaluate("()=>{api=window.__apiOrig}"); pg.evaluate("document.documentElement.classList.remove('ui-dark');app.wk.person={code:'1001',firstName:'علی',lastName:'رضایی',nationalId:'0012345678',status:'active'};app.wk.cqList=[];app.wk.loans=[];app.wk.cq=null;showPage('cheque')"); pg.wait_for_timeout(700)
+    pg.locator("#wk-cheque").get_by_text("ظاهر صفحه").first.click(); pg.wait_for_timeout(400)
+    r=pg.evaluate("""()=>{const c=document.querySelector('#wk-cheque .cq-wrap>.card').getBoundingClientRect(),p=document.querySelector('#wk-cheque .pbar').getBoundingClientRect();return [document.querySelectorAll('#wk-cheque .wkl-ctl').length,Math.round(c.width),Math.round(p.width)]}""")
+    ok(r[0]>=4 and abs(r[1]-r[2])<4, "CQ1 cheque page: full width and page-appearance controls on its cards: %s"%r)
+    # deceased dark
+    pg.evaluate("applyAppearance(Object.assign(apLoad(),{dark:true}));showPage('deceased')"); pg.wait_for_timeout(700)
+    pg.locator("[data-dc=open]").first.click(); pg.wait_for_timeout(700)
+    c=pg.evaluate("""()=>{const i=document.querySelector('#wk-deceased input[readonly]');const g=getComputedStyle(i);const pr=v=>v.match(/\d+/g).slice(0,3).map(Number);return [pr(g.backgroundColor),pr(g.color)]}""")
+    ok(sum(c[0])<300 and sum(c[1])>500, "DC1 deceased fields readable in dark mode: bg=%s text=%s"%(c[0],c[1]))
+    pg.evaluate("applyAppearance(Object.assign(apLoad(),{dark:false}))")
+    # table computed
+    pg.evaluate("app.fs.formLayout={}; lyOpen('sigchange')")
+    r=pg.evaluate("""()=>{const e=document.createElement('div');lyTableSet(e,'ردیف|مبلغ\\n{#}|100\\n{#}|250\\nجمع|{sum}');return [...e.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent.trim()))}""")
+    ok(r[1][0]=='۱' and r[2][0]=='۲' and r[3][1]==pg.evaluate("fa(350)"), "TB1 table {#} numbering and {sum}: %s"%r)
+    # real record preview for cheque
+    pg.evaluate("""()=>{app.wk=app.wk||{};app.wk.person={code:'1',firstName:'الف',lastName:'ب'};app.wk.cqList=[{serial:'7654',reqDate:'1405/01/02',bankName:'بانک نمونه‌ی من',branchName:'شعبهٔ من',branchCode:'1',account:'123'}]}""")
+    pg.evaluate("app.fs.formLayout={}; lyOpen('cheque')")
+    pg.evaluate("ly.pv={real:false,stress:false,loan:0};lyPreview()")
+    txt=pg.evaluate("document.querySelector('#lypDoc').innerText")
+    ok(pg.evaluate("faId('7654')") in txt and 'بانک نمونه‌ی من' in txt, "RR1 cheque preview uses the chosen real record")
+    ok(pg.evaluate("!!document.querySelector('#lyPrev [data-lypsel]')"), "RR2 record selector for cheque")
+    pg.evaluate("document.querySelector('#lyPrev [data-lyp=close]').click()")
+    # per-bank layout
+    pg.evaluate("""()=>{app.fs.formLayout={};app.fs.formLayoutPresets={sigchange:[{name:'ملی',bank:'بانک ملی',layout:{root:{order:[],hide:['h:r'],zoom:{}},grids:{},fspan:{},fhide:[],style:{},groups:[],custom:[],cols:{},labels:{},out:[],korder:{}}}]}}""")
+    r=pg.evaluate("""()=>{const mk=b=>{const html=docSigChange({regNo:'1',reqDate:'1405/01/01',bankName:b,branch:'',account:'',managerName:'م',teacherName:'ت',parentsName:'پ'},{name:'x',gender:'',level:'',account:''});const box=document.createElement('div');box.innerHTML=layoutApply('sigchange',html,false);return box.querySelector('.d-r')?box.querySelector('.d-r').style.visibility:'none'};
+      const a=mk('بانک ملی');const b2=mk('بانک دیگر');return [a,b2]}""")
+    ok(r==['hidden',''], "BK1 bank-specific layout applied only for that bank: %s"%r)
+    r=pg.evaluate("""()=>{app.docBank='';lyOpen('sigchange');lyPreview();const h=document.querySelector('#lypDoc .d-r').style.visibility;document.querySelector('#lyPrev [data-lyp=close]').click();return h}""")
+    ok(r=='', "BK2 editor preview ignores bank layouts: %s"%r)
+    errs=[e for e in errs if "Failed to load resource" not in e]   # تصویر امضای ساختگی mock (نمونه) در صفحهٔ دسته چک ۴۰۴ می‌دهد؛ خطای واقعی کد نیست
     ok(not errs,"بدون خطای کنسول/صفحه: %s"%errs)
     b.close()
 sys.exit(1 if BAD else 0)

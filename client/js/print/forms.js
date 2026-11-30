@@ -277,7 +277,7 @@ function docGoods(p,O){ app.docCtx=p;setDocData(p,O,"goods");
     ${dSigs(F,[`<div class="d-sig">${ftx(F,"s1","امضاء متقاضی (تحویل‌گیرنده)")}</div>`,`<div class="d-sig">${ftx(F,"s2","انباردار")}</div>`,`<div class="d-sig">${ftx(F,"s3","کارشناس تعاون")}</div>`,`<div class="d-sig">${esc(f.managerTitle)}<br><b>${esc(f.managerName)}</b></div>`])}${dFoot()}</div>`;
 }
 // ویرایش قالب متن فرم‌ها با داده‌های نمونه (از تنظیمات)
-function sampleBuilders(P,LX){   // P (اختیاری): مشخصات فرد واقعی به‌جای فرد نمونه (پیش‌نمایش چیدمان)
+function sampleBuilders(P,LX,RX){   // P (اختیاری): مشخصات فرد واقعی به‌جای فرد نمونه (پیش‌نمایش چیدمان)
   const p0={code:"12345",firstName:"نام",lastName:"نمونه",nationalId:"0012345678",mobile:"09120000000",status:"شاغل",workplace:"دبستان نمونه",shaba:"IR120170000000100000000001",bankName:"ملی",mehrAccount:"1234567890123"};
   const p=P?Object.assign({},p0,P):p0;
   const d=todayJalali();
@@ -299,6 +299,7 @@ function sampleBuilders(P,LX){   // P (اختیاری): مشخصات فرد وا
     items:[{kind:"approved",amount:10000000000,officeDate:d,heirsDate:d,refNo:"12345",notes:""},{kind:"supplementary",amount:5000000000,officeDate:d,heirsDate:d,refNo:"12346",notes:""},{kind:"fund",amount:3000000000,officeDate:d,heirsDate:"",refNo:"",notes:""},{kind:"debtor",amount:2000000000,officeDate:"",heirsDate:"",refNo:"",notes:""}],
     heirs:[{firstName:"همسر",lastName:"نمونه",nationalId:"0012345678",relation:"همسر",sharePercent:50,account:"0300675026003",shaba:"IR970170000000300675026003",bankName:"ملی",payDate:d,paid:true,notes:""},{firstName:"فرزند",lastName:"نمونه",nationalId:"0012345679",relation:"پسر",sharePercent:50,account:"",shaba:"",bankName:"",payDate:"",paid:false,notes:""}]};
   const SGS={name:"نمونه",gender:"دخترانه",level:"دوره دوم",account:"4150055291002"},SGR={regNo:"12227",letterNo:"",reqDate:d,bankName:"بانک ملی",branch:"شعبه نمونه",account:SGS.account,managerName:"مدیر نمونه",teacherName:"نمایندهٔ معلمان نمونه",parentsName:"نمایندهٔ اولیاء نمونه",managerNid:"0012345678",teacherNid:"0012345679",parentsNid:"0012345680"};
+  if(RX&&RX.rec){const T={advance:A,goods:O,emdad:E,cheque:CQ,mehr:MH}[RX.form];if(T)Object.assign(T,RX.rec)}   // v156: رکورد واقعی (فیلدهای هم‌نام) به‌جای نمونه — پیش‌نمایش چیدمان
   return {vcapital:()=>docVefagh(p,{date:d,kind:1,amount:10170000,slipNo:"541341",capital:240000000,newCapital:250170000,loan:0,installment:0,codes:{capital:"801",loan:"802"}}),vcancel:()=>docVefaghCancel(p,{date:d,capital:240000000,loanRemaining:40000000,payable:200000000,codes:{capital:"801",loan:"802"}}),capital:()=>docCapital(p,{date:d,kind:1,amount:10170000,slipNo:"541341",capital:240000000,newCapital:250170000,loan1:0,loan2:0}),sigchange:()=>docSigChange(SGR,SGS),deceased:()=>docDeceased(DW),notice:()=>docNotice(p,L),receipt:()=>docReceipt(p,L),advance:()=>docAdvance(p,A,[]),goods:()=>docGoods(p,O),service:()=>docService(p,R),emdad:()=>docEmdad(p,E,[{date:d,kind:"امداد",desc:"",amount:E.amount}]),cancel:()=>docCancel(p,C),lifeA:()=>docLife(p,LP),lifeB:()=>docLife(p,Object.assign({},LP,{insType:"mokammel"})),lifeClaim:()=>docLifeClaim(p,LP),mehr:()=>docMehr(p,MH),cheque:()=>docCheque(p,CQ),insDeps:()=>docInsDeps(p,ID)};
 }
 function openFormTemplate(form){
