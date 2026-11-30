@@ -562,6 +562,43 @@ with sync_playwright() as pw:
     ok(r==['hidden',''], "BK1 bank-specific layout applied only for that bank: %s"%r)
     r=pg.evaluate("""()=>{app.docBank='';lyOpen('sigchange');lyPreview();const h=document.querySelector('#lypDoc .d-r').style.visibility;document.querySelector('#lyPrev [data-lyp=close]').click();return h}""")
     ok(r=='', "BK2 editor preview ignores bank layouts: %s"%r)
+    # ---- v157: برچسب هاور #lyTip — قاعدهٔ CSS بازگردانده‌شده، نام المان کنار نشانگر، پنهان با خروج/کشیدن
+    pg.evaluate("document.querySelectorAll('.modalWrap').forEach(m=>m.remove())")
+    pg.evaluate("app.fs.formLayout={}; lyOpen('sigchange')")
+    pg.evaluate("()=>{const t=document.querySelector('#lyTip');if(t){t.hidden=true;t.style.cssText=''}}")
+    VW=pg.evaluate("innerWidth")
+    def tip_state():
+        return pg.evaluate("""()=>{const t=document.querySelector('#lyTip');if(!t)return null;
+          const cs=getComputedStyle(t),r=t.getBoundingClientRect();
+          return {hidden:t.hidden,text:(t.textContent||'').trim(),pos:cs.position,z:cs.zIndex,pe:cs.pointerEvents,left:Math.round(r.left),top:Math.round(r.top),w:Math.round(r.width)}}""")
+    def hover_sel(sel):
+        box=pg.evaluate("""s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();
+          return [r.left+Math.min(r.width/2,25),r.top+r.height/2]}""",sel)
+        if not box: return None
+        pg.mouse.move(box[0],box[1]); pg.wait_for_timeout(150)
+        return box
+    def check_tip(sel,name):
+        pt=hover_sel(sel); t=tip_state()
+        ok(bool(t) and (not t['hidden']) and t['pos']=='fixed' and t['z']=='99999' and t['pe']=='none' and t['w']>0,
+           "V157a %s: #lyTip شناور و استایل‌دار است %s"%(name, t and (t['pos'],t['z'],t['pe'],t['w'])))
+        near=bool(t) and bool(pt) and abs(t['top']-(pt[1]+16))<40 and (abs(t['left']-(pt[0]+12))<40 or t['left']+400>=VW)
+        ok(bool(t) and t['text']!='' and near, "V157b %s: نام المان کنار نشانگر («%s»)"%(name, t and t['text']))
+    check_tip("#lyDoc .d-fl","فیلد")
+    check_tip("#lyDoc .d-head .d-c img","جزء سربرگ")
+    check_tip("#lyDoc .d-sigs .d-sig","خانهٔ امضا")
+    pg.evaluate("lyAddBlock('note')"); pg.wait_for_timeout(250)
+    check_tip("#lyDoc [data-custom]","بلوک آزاد")
+    pg.mouse.move(4,4); pg.wait_for_timeout(150)
+    t=tip_state()
+    ok(bool(t) and t['hidden'], "V157c خروج موس از سند، برچسب را پنهان می‌کند")
+    pos=pg.evaluate("""()=>{const e=[...lyRoot().querySelectorAll('[data-custom]')].pop();const r=e.getBoundingClientRect();
+      return [r.left+r.width/2,r.top+r.height/2]}""")
+    pg.mouse.move(pos[0],pos[1]); pg.wait_for_timeout(150)
+    shown=tip_state()
+    pg.mouse.down(); pg.mouse.move(pos[0]+30,pos[1]+15,steps=4); pg.wait_for_timeout(150)
+    t=tip_state()
+    ok(bool(shown) and (not shown['hidden']) and bool(t) and t['hidden'], "V157d هنگام کشیدن برچسب پنهان می‌شود")
+    pg.mouse.up(); pg.wait_for_timeout(200)
     errs=[e for e in errs if "Failed to load resource" not in e]   # تصویر امضای ساختگی mock (نمونه) در صفحهٔ دسته چک ۴۰۴ می‌دهد؛ خطای واقعی کد نیست
     ok(not errs,"بدون خطای کنسول/صفحه: %s"%errs)
     b.close()
