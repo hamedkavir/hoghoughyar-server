@@ -72,6 +72,8 @@ function cleanFormLayout(v) {
     const r = x.root || {};
     L.root.order = lidList(r.order, 200); L.root.hide = lidList(r.hide, 200);   // v146: اجزای سربرگ/امضا/کادرها هم شناسه دارند ← سقف بالاتر
     for (const [k, z] of Object.entries(r.zoom || {}).slice(0, 200)) { const n = Math.round(Number(z)); if (LID(k) && n >= 40 && n <= 200 && n !== 100) L.root.zoom[LID(k)] = n; }
+    // v158: خطوط راهنمای قابل‌کشیدن (افقی/عمودی) — موقعیت به میلی‌متر از بالای/چپ فرم
+    L.root.guides = (Array.isArray(r.guides) ? r.guides : []).slice(0, 40).map((g) => { if (!g || typeof g !== "object") return null; const o = g.o === "v" ? "v" : "h", p = Math.round(Number(g.p) * 10) / 10; return Number.isFinite(p) && p >= 0 && p <= 1200 ? { o, p } : null; }).filter(Boolean);
     for (const [g, ids] of Object.entries(x.grids || {}).slice(0, 40)) if (/^g\d{1,3}$/.test(g)) L.grids[g] = lidList(ids, 40);
     for (const [k, n] of Object.entries(x.fspan || {}).slice(0, 80)) { const m = Math.round(Number(n)); if (LID(k) && m >= 1 && m <= 6) L.fspan[LID(k)] = m; }
     L.cols = {}; L.labels = {};
@@ -94,6 +96,19 @@ function cleanFormLayout(v) {
       if (/^grp\d{1,3}$/.test(id) && ids.length && !L.groups.some((q) => q.id === id)) L.groups.push({ id, title: cs(g.title, 80), ids });
     }
     out[f] = L;
+  }
+  return out;
+}
+// v158: سبک‌های نام‌دار — یک مجموعهٔ ظاهر (کادر، پس‌زمینه، رنگ و اندازهٔ قلم، تراز…) با یک نام؛ تا ۴۰ سبک، نام یکتا
+function cleanFormStyles(v) {
+  const out = [];
+  for (const s of (Array.isArray(v) ? v : []).slice(0, 40)) {
+    if (!s || typeof s !== "object") continue;
+    const name = cs(s.name, 40);
+    if (!name || out.some((x) => x.name === name)) continue;
+    const st = cleanLyStyle(s.st);
+    if (!Object.keys(st).length) continue;
+    out.push({ name, st });
   }
   return out;
 }
@@ -162,6 +177,19 @@ function cleanLayoutPresets(v) {
   }
   return out;
 }
+// v158: سبک‌های نام‌دار — یک مجموعهٔ ظاهر (کادر، پس‌زمینه، رنگ و اندازهٔ قلم، تراز…) با یک نام؛ تا ۴۰ سبک، نام یکتا
+function cleanFormStyles(v) {
+  const out = [];
+  for (const s of (Array.isArray(v) ? v : []).slice(0, 40)) {
+    if (!s || typeof s !== "object") continue;
+    const name = cs(s.name, 40);
+    if (!name || out.some((x) => x.name === name)) continue;
+    const st = cleanLyStyle(s.st);
+    if (!Object.keys(st).length) continue;
+    out.push({ name, st });
+  }
+  return out;
+}
 // v153: تاریخچهٔ چیدمان: وقتی چیدمان یک فرم عوض (یا پاک) می‌شود، نسخهٔ قبلی آن تا ۱۰ عدد نگه داشته می‌شود (حداکثر ۱٫۵ مگابایت برای هر فرم)
 function pushLayoutHistory(oldFL, newFL, hist, now) {
   const out = JSON.parse(JSON.stringify(hist && typeof hist === "object" ? hist : {}));
@@ -221,6 +249,7 @@ formSettings.put("/", async (req, res) => {
     if (k === "pageLayoutSaved") { data.pageLayoutSaved = cleanPageLayout(b.pageLayoutSaved); continue; }
     if (k === "formLayout") { data.formLayout = cleanFormLayout(b.formLayout); continue; }
     if (k === "formLayoutPresets") { data.formLayoutPresets = cleanLayoutPresets(b.formLayoutPresets); continue; }
+    if (k === "formStyles") { data.formStyles = cleanFormStyles(b.formStyles); continue; }
     if (k === "formExtras") { data.formExtras = cleanFormExtras(b.formExtras); continue; }
     if (ROUND_KEYS.includes(k)) {
       const v = num(b[k]);
@@ -248,3 +277,4 @@ module.exports.FS_DEFAULTS = FS_DEFAULTS;   // سازگاری: دسترسی به
 module.exports.cleanFormLayout = cleanFormLayout;
 module.exports.cleanLayoutPresets = cleanLayoutPresets;
 module.exports.pushLayoutHistory = pushLayoutHistory;   // v146: برای آزمون
+module.exports.cleanFormStyles = cleanFormStyles;      // v158: برای آزمون

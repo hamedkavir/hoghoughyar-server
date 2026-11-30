@@ -1067,3 +1067,19 @@
   html.ui-dark :is(.u-bg-fff,.u-bg-f8fafc,.u-bg-f1f5f9){background:var(--ui-surface-2) !important;color:var(--ink) !important}
   html.ui-dark input:is(.u-bg-fff,.u-bg-f8fafc,.u-bg-f1f5f9){-webkit-text-fill-color:var(--ink);opacity:1}
 }
+
+
+/* ======================================================================
+   [22] wklDarkV158 — کنترل‌های «ویرایش ظاهر صفحه» در حالت تیره
+   قبل از این، `.wkl-ctl i` پس‌زمینهٔ تیرهٔ `--line-2` می‌گرفت ولی رنگ متنش
+   #0f172a می‌ماند؛ نتیجه: دکمه‌های ویرایش فیلد/کارت/ستون تقریباً دیده نمی‌شدند.
+   ====================================================================== */
+html.ui-dark .wkl-ctl i,
+html.ui-dark .wkl-fctl i{color:var(--ink)}
+html.ui-dark .wkl-fctl{background:var(--card);border-color:var(--line);box-shadow:0 1px 6px rgba(0,0,0,.5)}
+html.ui-dark .wkl-ctl i:hover,
+html.ui-dark .wkl-fctl i:hover{background:var(--emerald);color:#fff}
+html.ui-dark .wkl-bar .chips i{background:var(--card);color:var(--ink);border-color:var(--line)}
+html.ui-dark .wklDim{opacity:.45}
+html.ui-dark .wklEdit .fgrid>.f,
+html.ui-dark .wklEdit [data-wkl-fk]{outline-color:var(--line)}

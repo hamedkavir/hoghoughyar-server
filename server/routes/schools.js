@@ -47,7 +47,7 @@ const dupErr = (e) => e && (e.code === "ER_DUP_ENTRY" || /duplicate/i.test(e.mes
 /* ---------- تغییر امضاء ---------- */
 const sigJSON = (r) => ({
   id: r.id, schoolId: r.school_id, schoolCode: r.school_code, schoolName: r.school_name, schoolGender: r.school_gender, schoolLevel: r.school_level,
-  regNo: r.reg_no, letterNo: r.letter_no, reqDate: r.req_date, bankCode: r.bank_code, bankName: r.bank_name, branch: r.branch, account: r.account,
+  regNo: r.reg_no, letterNo: r.letter_no, reqDate: r.req_date, bankCode: r.bank_code, bankName: r.bank_name, branch: r.branch, branchCode: r.branch_code || "", account: r.account,
   managerCode: r.manager_code, managerName: r.manager_name, teacherCode: r.teacher_code, teacherName: r.teacher_name, parentsName: r.parents_name,
   managerNid: r.manager_nid || "", teacherNid: r.teacher_nid || "", parentsNid: r.parents_nid || "",
   notes: r.notes || "", createdBy: r.created_by,
@@ -62,7 +62,7 @@ async function cleanSig(b, ex) {
   if (!s) return "آموزشگاه پیدا نشد.";
   const o = {
     school_id: schoolId, reg_no: digits(b.regNo).slice(0, 20), letter_no: txt(toLatinDigits(String(b.letterNo || "")), 60), req_date: date(b.reqDate),
-    bank_code: digits(b.bankCode).slice(0, 10), bank_name: txt(b.bankName, 80), branch: txt(b.branch, 120),
+    bank_code: digits(b.bankCode).slice(0, 10), bank_name: txt(b.bankName, 80), branch: txt(b.branch, 120), branch_code: digits(b.branchCode).slice(0, 10),   // v158: کد شعبه (اختیاری)
     account: digits(b.account) || s.account || "",
     manager_code: digits(b.managerCode).slice(0, 30), manager_name: txt(b.managerName, 200),
     teacher_code: digits(b.teacherCode).slice(0, 30), teacher_name: txt(b.teacherName, 200), parents_name: txt(b.parentsName, 200),
@@ -83,7 +83,7 @@ async function cleanSig(b, ex) {
   }
   return o;
 }
-const SIG_COLS = ["school_id", "reg_no", "letter_no", "req_date", "bank_code", "bank_name", "branch", "account", "manager_code", "manager_name", "teacher_code", "teacher_name", "parents_name", "manager_nid", "teacher_nid", "parents_nid", "notes"];
+const SIG_COLS = ["school_id", "reg_no", "letter_no", "req_date", "bank_code", "bank_name", "branch", "branch_code", "account", "manager_code", "manager_name", "teacher_code", "teacher_name", "parents_name", "manager_nid", "teacher_nid", "parents_nid", "notes"];
 
 router.get("/sig-changes", async (req, res) => {
   try { const [rows] = await pool.query(`${SIG_SELECT} ORDER BY g.req_date DESC, g.id DESC`); res.json({ items: rows.map(sigJSON) }); }

@@ -155,7 +155,7 @@ let ly={form:"",sel:null,drag:null};
 const lyRoot=()=>$("#lyDoc .doc");
 function lyOpen(form){
   const B=sampleBuilders()[form];if(!B)return;
-  ly.form=form;ly.sel=null;ly.hist=[];ly.vers=null;ly.diff=null;if(ly.pv)ly.pv.loan=-1;
+  ly.form=form;ly.sel=null;ly.hist=[];ly.vers=null;ly.diff=null;if(ly.pv)ly.pv.loan=-1;ly.glinesForm=null;   // v158: خطوط راهنمای همان فرم خوانده شوند
   app.curForm=form;app.docData=null;let html;try{html=B()}finally{app.curForm=null}
   ly.data=Object.assign({},dataNow());
   $("#lyDoc").innerHTML=layoutApply(form,html,true);
@@ -319,7 +319,7 @@ function lyOutline(){
 }
 function lyTools(){
   const el=ly.sel,box=$("#lyTools");
-  if(!el){box.innerHTML=lyOutline()+lyPresetsUI()+`<div class="lyh">راهنما</div><div class="hint u-lh1-9">• روی یک <b>بخش</b> یا <b>فیلد</b> کلیک کنید تا تنظیماتش اینجا بیاید.<br>• <b>ویرایش متن</b>: دوبار کلیک روی متن؛ <b>تغییر نام فیلد</b>: دوبار کلیک روی برچسب آن.<br>• با <b>کشیدن</b> بخش‌ها و فیلدها را جابه‌جا کنید.<br>• «${ico("plus")} متن»، «${ico("minus")} خط» و «${ico("spacing")} فاصله» بلوک آزاد اضافه می‌کنند.<br>• برای کادر دور چند بخش: بخش را انتخاب و «ادغام با بخش بعدی» را بزنید.<br>• سربرگ، امضاها و اجزای داخل کادرها <b>تک‌تک</b> قابل انتخاب‌اند (مثلاً فقط لوگو یا فقط نام صندوق را پنهان کنید و شماره و تاریخ بماند). با «انتخاب بخش والد» به کادر یا ردیف بالاتر برگردید.<br>• کادرهای پیش‌فرض: «باز کردن کادر» همهٔ اجزایش را مستقل می‌کند؛ «خروج از کادر» فقط یکی را؛ کشیدن یک جزء به بیرون کادر هم همین کار را می‌کند.<br>• میان‌برها: Ctrl+Z بازگشت، Esc لغو انتخاب، Alt+فلش جابه‌جایی، Delete حذف بلوک آزاد یا پنهان‌کردن بخش پیش‌فرض، Tab/Shift+Tab جزء بعدی/قبلی، Ctrl+S ذخیره، Ctrl+Shift+C / V کپی و چسباندن ظاهر.<br>• با رفتن موس روی هر جزء، نام آن نشان داده می‌شود؛ «بازنشانی این بخش» فقط همان جزء را به پیش‌فرض برمی‌گرداند؛ «اعمال سربرگ روی همهٔ فرم‌ها» تنظیم سربرگ را به همهٔ فرم‌ها می‌دهد.<br>• «ذخیرهٔ چیدمان و متن‌ها» هم متن‌ها (قالب همهٔ فرم‌های این نوع) و هم چیدمان را ذخیره می‌کند.</div>`+lyDataUI(null);return}
+  if(!el){box.innerHTML=lyOutline()+lyPresetsUI()+`<div class="lyh">راهنما</div><div class="hint u-lh1-9">• روی یک <b>بخش</b> یا <b>فیلد</b> کلیک کنید تا تنظیماتش اینجا بیاید.<br>• <b>ویرایش متن</b>: دوبار کلیک روی متن؛ <b>تغییر نام فیلد</b>: دوبار کلیک روی برچسب آن.<br>• با <b>کشیدن</b> بخش‌ها و فیلدها را جابه‌جا کنید.<br>• «${ico("plus")} متن»، «${ico("minus")} خط» و «${ico("spacing")} فاصله» بلوک آزاد اضافه می‌کنند.<br>• برای کادر دور چند بخش: بخش را انتخاب و «ادغام با بخش بعدی» را بزنید.<br>• سربرگ، امضاها و اجزای داخل کادرها <b>تک‌تک</b> قابل انتخاب‌اند (مثلاً فقط لوگو یا فقط نام صندوق را پنهان کنید و شماره و تاریخ بماند). با «انتخاب بخش والد» به کادر یا ردیف بالاتر برگردید.<br>• کادرهای پیش‌فرض: «باز کردن کادر» همهٔ اجزایش را مستقل می‌کند؛ «خروج از کادر» فقط یکی را؛ کشیدن یک جزء به بیرون کادر هم همین کار را می‌کند.<br>• میان‌برها: Ctrl+Z بازگشت، Esc لغو انتخاب، Alt+فلش جابه‌جایی، Delete حذف بلوک آزاد یا پنهان‌کردن بخش پیش‌فرض، Tab/Shift+Tab جزء بعدی/قبلی، Ctrl+S ذخیره، Ctrl+Shift+C / V کپی و چسباندن ظاهر.<br>• با رفتن موس روی هر جزء، نام آن نشان داده می‌شود؛ «بازنشانی این بخش» فقط همان جزء را به پیش‌فرض برمی‌گرداند؛ «اعمال سربرگ روی همهٔ فرم‌ها» تنظیم سربرگ را به همهٔ فرم‌ها می‌دهد.<br>• «ذخیرهٔ چیدمان و متن‌ها» هم متن‌ها (قالب همهٔ فرم‌های این نوع) و هم چیدمان را ذخیره می‌کند.</div>`+lyStylesUI()+lyGroupLockUI()+lyFindUI()+lyGuidesUI()+lyDataUI(null);lyGuidesDrawUser();return}
   const off=el.classList.contains("ly-off"),isF=el.classList.contains("d-fl"),isG=el.dataset.grp==="1",isC=el.dataset.custom==="1",inG=!!(el.parentElement&&el.parentElement.dataset.grp==="1"),isCard=el.classList.contains("d-card");
   const isP=el.dataset.part==="1",isBox=el.matches(LY_BOX)&&!isG,inBox=lyInBox(el),name=lyName(el);
   let h=((ly.multi||[]).length?lyMultiHTML():"")+`<div class="lyh">${esc(name)}</div><div class="lyr"><button class="btn" data-ly="toggle">${off?"نمایش":"پنهان کردن"}</button>${isC?`<button class="btn btn-del" data-ly="deltext">حذف</button><button class="btn" data-ly="duptext">تکثیر</button>`:""}${el.parentElement&&el.parentElement.closest("[data-lid]")&&lyRoot().contains(el.parentElement.closest("[data-lid]"))?`<button class="btn" data-ly="selparent">انتخاب بخش والد</button>`:""}<button class="btn" data-ly="reset1" title="ظاهر، اندازه، موقعیت و پنهان‌بودن همین بخش به حالت پیش‌فرض برمی‌گردد">بازنشانی این بخش</button>${/^h:/.test(el.dataset.lid||"")||el.classList.contains("d-head")?`<button class="btn" data-ly="hdrall" title="پنهان/نمایش اجزا، خط‌ها، اندازه و رنگ سربرگ این فرم روی همهٔ فرم‌ها اعمال شود">اعمال سربرگ روی همهٔ فرم‌ها</button>`:""}</div>`;
@@ -345,7 +345,8 @@ function lyTools(){
     h+=`</div>`;
   }
   h+=`<div class="lyh">کپی ظاهر</div><div class="lyr"><button class="btn" data-ly="copystyle">کپی ظاهر</button><button class="btn" data-ly="pastestyle"${ly.clip?"":" disabled"}>چسباندن ظاهر</button>${isF?`<button class="btn" data-ly="applyrow">اعمال روی همهٔ فیلدهای این ردیف</button><button class="btn" data-ly="looktoall" data-k="field" title="ظاهر این فیلد روی فیلدهای همهٔ فرم‌ها">اعمال ظاهر روی فیلدهای همهٔ فرم‌ها</button>`:""}${el.classList.contains("d-sig")?`<button class="btn" data-ly="applyrow">اعمال روی همهٔ امضاهای این ردیف</button>`:""}${isCard?`<button class="btn" data-ly="applycards">اعمال روی همهٔ کادرها</button>`:""}${isCard&&!isG?`<button class="btn" data-ly="looktoall" data-k="card" title="ظاهر این کادر روی کادرهای همهٔ فرم‌ها">اعمال ظاهر روی کادرهای همهٔ فرم‌ها</button>`:""}</div>`;
-  box.innerHTML=lyOutline()+lyPresetsUI()+h+lyDataUI(el)+lyStyleUI(el);
+  box.innerHTML=lyOutline()+lyPresetsUI()+h+lyStylesUI()+lyGroupLockUI()+lyFindUI()+lyGuidesUI()+lyDataUI(el)+lyStyleUI(el);
+  lyGuidesDrawUser();
 }
 const lySnap=()=>{const d=$("#lyDoc");if(!d)return"";const c=d.cloneNode(true);c.querySelectorAll(".ly-ruler").forEach(x=>x.remove());return c.innerHTML};
 function lyPush(){const d=$("#lyDoc");if(!d)return;ly.hist=ly.hist||[];ly.hist.push(lySnap());ly.redo=[];if(ly.hist.length>60)ly.hist.shift()}
@@ -353,7 +354,7 @@ function lyPushBurst(){const t=Date.now();if(!ly.lastBurst||t-ly.lastBurst>900)l
 function lyRestore(html){
   $("#lyDoc").innerHTML=html;ly.sel=null;ly.multi=[];
   lyDragAll();
-  lyFixDrag();lyRoot().querySelectorAll(".ly-sel,.ly-sel2,.ly-hov").forEach(e=>e.classList.remove("ly-sel","ly-sel2","ly-hov"));ly.hov=null;lyRulers(ly.rulerOn);lyTools();lyOverlay();
+  lyFixDrag();lyRoot().querySelectorAll(".ly-sel,.ly-sel2,.ly-hov").forEach(e=>e.classList.remove("ly-sel","ly-sel2","ly-hov"));ly.hov=null;lyRulers(ly.rulerOn);lyTools();lyOverlay();lyGuidesDrawUser();   // v158: خطوط راهنما هم پس از بازگشت کشیده شوند
 }
 function lyUndo(){
   const h=ly.hist||[];if(!h.length){showAlert("چیزی برای بازگشت نیست.");return}
@@ -434,6 +435,8 @@ function lyGuideTargets(el){
   const d=lyRoot(),dr=d.getBoundingClientRect(),k=lyZoom()*PX_MM,out=[];
   const add=(l,t,w,h,pg)=>out.push({l,r:l+w,cx:l+w/2,t,b:t+h,cy:t+h/2,pg});
   add(0,0,dr.width/k,dr.height/k,true);
+  // v158: خطوط راهنمای دستی هم هدف چسبیدن‌اند (خط افقی ← برش عمودی و برعکس)
+  lyGuides().forEach(g=>{if(g.o==="h")out.push({l:0,r:dr.width/k,cx:dr.width/k/2,t:g.p,b:g.p,cy:g.p,pg:true});else out.push({l:g.p,r:g.p,cx:g.p,t:0,b:dr.height/k,cy:dr.height/k/2,pg:true})});
   d.querySelectorAll("[data-lid],.d-fg,.d-sigs").forEach(q=>{
     if(q===el||el.contains(q)||q.contains(el)||q.classList.contains("ly-off"))return;
     const r=q.getBoundingClientRect();if(r.width<2||r.height<2)return;
@@ -549,6 +552,9 @@ function lyPreview(){
     <label class="u-fs12" title="مقدار فیلدها و سلول‌های جدول سه برابر طولانی می‌شود تا بریدگی و چندصفحه‌ای‌شدن دیده شود"><input type="checkbox" data-lypchk="stress"${ly.pv.stress?" checked":""}> آزمون متن بلند</label>
     <button class="btn" data-lyp="print" title="همین چیدمان را در پنجرهٔ چاپ واقعی باز می‌کند (با همین داده‌ها)">باز کردن در پنجرهٔ چاپ</button><button class="btn" data-lyp="close">بستن</button></div><div class="lyp-body"><div class="lyp-side" id="lypWarn"></div><div class="lyp-page"><div id="lypDoc" style="width:${$("#lyDoc").style.width||"134mm"}">${html}</div></div></div>`;
   const doc=w.querySelector("#lypDoc .doc");if(!doc)return;
+  // v158: پیش‌نمایش دو صفحه‌ای کنار هم
+  const pbar=w.querySelector(".lyp-bar");
+  if(pbar)pbar.insertAdjacentHTML("beforeend",`<label class="u-fs12" title="همین فرم دو بار نمایش داده می‌شود: چپ با دادهٔ فعلی و راست با متن بلند، برای مقایسهٔ چیدمان"><input type="checkbox" data-lypchk="cmp"${ly.pv.cmp?" checked":""}> مقایسهٔ دو صفحه</label>`);
   if(ly.pv.stress)doc.querySelectorAll(".d-fl b,.d-tbl td").forEach(n=>{if(!n.children.length){const t=n.textContent.trim();if(t)n.textContent=(t+" ").repeat(3).trim()}});
   try{lyAF(doc)}catch(_){}
   const R=lyWarnings(doc,F),W=R.W,PXMM=96/25.4,pd=w.querySelector("#lypDoc");pd.style.position="relative";
@@ -556,6 +562,14 @@ function lyPreview(){
   for(let i=1;i<R.pages;i++){const y=topOff+i*R.H*PXMM,m=document.createElement("div");m.className="lyp-brk";m.style.top=y+"px";m.innerHTML="<span>پایان صفحهٔ "+faId(i)+"</span>";pd.appendChild(m)}
   ly.pw=W;const box=w.querySelector("#lypWarn");
   box.innerHTML=(W.length?`<div class="lyh">${faId(W.length)} هشدار</div>`+W.map((x,i)=>`<button class="btn" data-lyp="w" data-i="${i}" style="display:block;text-align:start;width:100%;margin:2px 0"><b>${esc(x.n)}</b><br><small>${esc(x.t)}</small></button>`).join(""):`<div class="lyh">مشکلی دیده نشد</div><div class="hint">بیرون‌زدگی، برش متن، روی‌هم‌افتادن المان‌های آزاد یا چندصفحه‌ای‌شدن پیدا نشد.</div>`)+`<div class="hint u-mt8">صفحه‌بندی بر پایهٔ ${faId(R.H)} میلی‌متر ارتفاع مفید هر صفحه است (مطابق تنظیم چاپ همین فرم).</div>`;
+  // v158: صفحهٔ دوم کنار صفحهٔ اول (دادهٔ فعلی در چپ، متن بلند در راست)
+  if(ly.pv.cmp){
+    const body=w.querySelector(".lyp-body");
+    if(body){const page=document.createElement("div");page.className="lyp-page";page.dataset.lyp2="1";
+      const d2=doc.cloneNode(true);
+      if(!ly.pv.stress)d2.querySelectorAll(".d-fl b,.d-tbl td").forEach(n=>{if(!n.children.length){const t=n.textContent.trim();if(t)n.textContent=(t+" ").repeat(3).trim()}});
+      page.appendChild(d2);body.appendChild(page);body.style.gap="10px";}
+  }
 }
 // باز کردن همین چیدمان/داده در پنجرهٔ چاپ واقعی (printDoc)
 function lyPreviewPrint(){
@@ -645,6 +659,7 @@ function lyLoadLayout(L){
   let html;app.curForm=F;app.docData=null;try{html=B()}finally{app.curForm=null}
   try{$("#lyDoc").innerHTML=layoutApply(F,html,true)}finally{if(old===undefined)delete all[F];else all[F]=old}
   ly.sel=null;ly.multi=[];lyDragAll();lyFixDrag();lyRulers(ly.rulerOn);lyTools();lyOverlay();
+  ly.glines=((L.root&&L.root.guides)||[]).map(x=>({o:x.o==="v"?"v":"h",p:+x.p||0}));ly.glinesForm=ly.form;lyGuidesDrawUser();   // v158
 }
 async function lyPresetPut(all,msg){try{app.fs=await api("PUT","/api/form-settings",{formLayoutPresets:all});lyTools();if(msg)showAlert(msg)}catch(er){showAlert(er.message)}}
 function lyPresetsUI(){
@@ -751,6 +766,7 @@ function lySerialize(){
   doc.querySelectorAll("[data-lid]").forEach(el=>{try{const st=JSON.parse(el.dataset.st||"{}");if(Object.keys(st).length)L.style[el.dataset.lid]=st}catch(_){}});
   doc.querySelectorAll(".d-fg,.d-sigs").forEach(g=>{L.grids[g.dataset.gid]=[...g.children].filter(x=>x.matches(LY_CELL)).map(f=>{const id=f.dataset.lid;if(f.classList.contains("ly-off")&&f.classList.contains("d-fl"))L.fhide.push(id);const sp=+f.dataset.span;if(sp>=1)L.fspan[id]=sp;return id})});
   doc.querySelectorAll(".d-fg[data-cols],.d-sigs[data-cols]").forEach(g=>{L.cols[g.dataset.gid]=+g.dataset.cols});
+  L.root.guides=lyGuides().map(g=>({o:g.o,p:g.p}));   // v158: خطوط راهنمای دستی
   return L;
 }
 (function(){
@@ -767,7 +783,12 @@ function lySerialize(){
     }
     if(b.tagName!=="BUTTON")return;
     const a=b.dataset.ly,el=ly.sel;
-    if(a==="close"){D.hidden=true;return}
+    if(a==="close"){D.hidden=true;const gb=$("#lyGLineBox");if(gb)gb.innerHTML="";return}
+    // v158: سبک‌های نام‌دار، قفل/پنهان‌کردن گروه، جست‌وجو و جایگزینی متن، خطوط راهنما
+    if(a&&a.indexOf("sty-")===0){lyStyleAction(a,b);return}
+    if(a&&a.indexOf("grp-")===0){lyGroupAction(a,b);return}
+    if(a&&a.indexOf("fnd-")===0){lyFindAction(a);return}
+    if(a&&a.indexOf("gd-")===0){lyGuideAction(a,b);return}
     if(a==="undo"){lyUndo();return}
     if(a==="redo"){lyRedo();return}
     if(a==="insfield"){const k=$("#lyDataSel")&&$("#lyDataSel").value;if(k)lyInsertToken("{"+k+"}");return}
@@ -1092,4 +1113,156 @@ async function dzSave(msg){
       if(await dzPut({signatories:list},"امضاکنندگان ذخیره شد.")){renderDesigner();if(dz.form){dzLoad(dz.form);dzDraw()}}
     }
   });
+})();
+
+
+/* ============================================================================
+   v158 — ابزارهای تازهٔ «چیدمان آزاد»
+   سبک‌های نام‌دار، قفل/پنهان‌کردن کل گروه، جست‌وجو و جایگزینی متن، خطوط راهنمای دستی
+   (این توابع با hoisting از lyTools و هندلر کلیک ویرایشگر صدا زده می‌شوند.)
+   ============================================================================ */
+
+// ---------------------------------------------------------------- سبک‌های نام‌دار
+function lyStyles(){const a=FS().formStyles;return Array.isArray(a)?a:[]}
+async function lyStylesPut(list,msg){
+  try{app.fs=await api("PUT","/api/form-settings",{formStyles:list});ly.styOpen=true;lyTools();if(msg)showAlert(msg)}
+  catch(er){showAlert(er.message)}
+}
+function lyStylesUI(){
+  const list=lyStyles(),has=!!ly.sel;
+  return `<details class="u-mt8" data-lysty${ly.styOpen?" open":""}><summary class="lyh">سبک‌های نام‌دار (رنگ/کادر/قلم)</summary>
+    <div class="hint">ظاهر المان انتخاب‌شده (کادر، پس‌زمینه، رنگ و اندازهٔ قلم، تراز…) را با یک نام ذخیره کنید و بعد روی هر المان دیگری با یک کلیک اعمال کنید.</div>
+    ${list.map((s,i)=>`<div class="lyr"><span class="u-f1">${esc(s.name)}</span><button class="btn" data-ly="sty-apply" data-si="${i}"${has?"":" disabled"}>اعمال</button><button class="btn" data-ly="sty-all" data-si="${i}"${has?"":" disabled"} title="روی همان نوع المان (فیلد یا کادر) در همهٔ فرم‌ها">اعمال روی همهٔ فرم‌ها</button><button class="btn btn-del" data-ly="sty-del" data-si="${i}">حذف</button></div>`).join("")||'<div class="hint">هنوز سبکی ذخیره نشده است.</div>'}
+    <div class="lyr"><input class="inp u-f1" data-styname maxlength="40" placeholder="نام سبک (مثلاً عنوان کادر آبی)"><button class="btn btn-main" data-ly="sty-save"${has?"":" disabled"}>ذخیرهٔ ظاهر المان</button></div></details>`;
+}
+function lyStyleAction(a,b){
+  const list=JSON.parse(JSON.stringify(lyStyles()));
+  if(a==="sty-save"){
+    if(!ly.sel)return;
+    const box=$("#lyTools"),inp=box&&box.querySelector("[data-styname]"),nm=((inp&&inp.value)||"").trim().slice(0,40);
+    if(!nm){showAlert("برای سبک یک نام بنویسید.");return}
+    const st=lyLookOf(lyStOf(ly.sel));
+    if(!Object.keys(st).length){showAlert("این المان ظاهر خاصی (کادر، رنگ، قلم) ندارد؛ اول تنظیمش کنید.");return}
+    const k=list.findIndex(s=>s.name===nm),item={name:nm,st};
+    if(k>=0)list[k]=item;
+    else{if(list.length>=40){showAlert("حداکثر ۴۰ سبک نام‌دار مجاز است؛ یکی را حذف کنید.");return}list.push(item)}
+    lyStylesPut(list,"سبک «"+nm+"» ذخیره شد.");return;
+  }
+  const i=+b.dataset.si,s=list[i];if(!s)return;
+  if(a==="sty-apply"){if(!ly.sel)return;lyPush();lyApplyLook(ly.sel,s.st);lyTools();lyOverlay();return}
+  if(a==="sty-all"){
+    if(!ly.sel)return;
+    const el=ly.sel,kind=el.classList.contains("d-fl")?"field":el.classList.contains("d-card")?"card":null;
+    lyPush();lyApplyLook(el,s.st);
+    if(kind)lyLookToAll(kind);else{lyTools();showAlert("این سبک فقط روی همین المان اعمال شد؛ «اعمال روی همهٔ فرم‌ها» فقط برای فیلد و کادر است.")}
+    return;
+  }
+  if(a==="sty-del"){list.splice(i,1);lyStylesPut(list,"سبک حذف شد.");return}
+}
+
+// ---------------------------------------------------------------- قفل و پنهان‌کردن کل گروه
+function lyGroupLockUI(){
+  const el=ly.sel;if(!el||el.dataset.grp!=="1")return"";
+  const n=[...el.querySelectorAll("[data-lid]")].length;
+  return `<div class="lyh">کل گروه (${faId(n)} عضو)</div>
+    <div class="lyr"><button class="btn" data-ly="grp-hide">پنهان‌کردن کل گروه</button><button class="btn" data-ly="grp-show">نمایش کل گروه</button></div>
+    <div class="lyr"><button class="btn" data-ly="grp-lock">قفل همهٔ اعضا</button><button class="btn" data-ly="grp-unlock">باز کردن قفل اعضا</button></div>
+    <div class="lyr"><button class="btn" data-ly="grp-alllock" title="همهٔ المان‌های آزاد همین فرم قفل می‌شوند">قفل همهٔ المان‌های آزاد فرم</button></div>
+    <div class="hint">پنهان‌کردن گروه همهٔ عضوهایش را پنهان می‌کند؛ عضوهای قفل‌شده با کشیدن و کلیدهای جهت جابه‌جا نمی‌شوند.</div>`;
+}
+function lyGroupAction(a){
+  const el=ly.sel;if(!el)return;
+  const mem=el.dataset.grp==="1"?[...el.querySelectorAll("[data-lid]")]:[el];
+  lyPush();
+  if(a==="grp-hide")el.classList.add("ly-off");
+  else if(a==="grp-show"){el.classList.remove("ly-off");mem.forEach(m=>m.classList.remove("ly-off"))}
+  else if(a==="grp-lock")mem.forEach(m=>{const st=lyStOf(m);st.lock=1;lyStyle(m,st)});
+  else if(a==="grp-unlock")mem.forEach(m=>{const st=lyStOf(m);delete st.lock;lyStyle(m,Object.keys(st).length?st:null)});
+  else if(a==="grp-alllock")lyRoot().querySelectorAll("[data-st]").forEach(m=>{const st=lyStOf(m);if(st.abs&&!st.lock){st.lock=1;lyStyle(m,st)}});
+  lyTools();lyOverlay();
+}
+
+// ---------------------------------------------------------------- جست‌وجو و جایگزینی متن در فرم‌ها
+function lyFindUI(){
+  const last=ly.fnd&&ly.fnd.n?`<div class="hint">آخرین جایگزینی: ${faId(ly.fnd.n)} مورد</div>`:"";
+  return `<details class="u-mt8" data-lyfnd${ly.fndOpen?" open":""}><summary class="lyh">جست‌وجو و جایگزینی متن در فرم‌ها</summary>
+    <div class="hint">متن‌های قالب (مثل نام صندوق در نامه‌ها) و عنوان فیلدهای تغییرداده‌شده را عوض می‌کند؛ چیدمان و موقعیت‌ها دست‌نخورده می‌مانند.</div>
+    <div class="lyr"><input class="inp u-f1" data-fndq maxlength="80" placeholder="عبارت فعلی"><input class="inp u-f1" data-fndr maxlength="80" placeholder="عبارت تازه (خالی = حذف)"></div>
+    <div class="lyr"><button class="btn" data-ly="fnd-this">فقط این فرم</button><button class="btn btn-main" data-ly="fnd-all">همهٔ فرم‌ها</button></div>${last}</details>`;
+}
+async function lyFindAction(a){
+  const box=$("#lyTools"),q=(((box&&box.querySelector("[data-fndq]")||{}).value)||"").trim(),r=(((box&&box.querySelector("[data-fndr]")||{}).value)||"");
+  if(!q){showAlert("عبارت فعلی را بنویسید.");return}
+  const onlyThis=a==="fnd-this",rep=v=>typeof v==="string"&&v.indexOf(q)>=0?v.split(q).join(r):v;
+  const ft=JSON.parse(JSON.stringify(FS().formTexts||{})),lay=JSON.parse(JSON.stringify(FS().formLayout||{}));let n=0;
+  Object.keys(ft).forEach(f=>{if(onlyThis&&f!==ly.form)return;const o=ft[f]||{};Object.keys(o).forEach(key=>{const w=rep(o[key]);if(w!==o[key]){o[key]=w;n++}})});
+  Object.keys(lay).forEach(f=>{if(onlyThis&&f!==ly.form)return;const lb=(lay[f]||{}).labels||{};Object.keys(lb).forEach(key=>{const w=rep(lb[key]);if(w!==lb[key]){lb[key]=w;n++}})});
+  if(!n){showAlert("این عبارت در متن‌های قالب پیدا نشد."+(onlyThis?"":" (فرم‌های دیگر هم بررسی شدند.)"));return}
+  showConfirm(faId(n)+" مورد جایگزین شود؟ ("+(onlyThis?"همین فرم":"همهٔ فرم‌ها")+")",async()=>{
+    try{app.fs=await api("PUT","/api/form-settings",{formTexts:ft,formLayout:lay});ly.fnd={n};ly.fndOpen=true;lyTools();showAlert("جایگزینی انجام شد؛ از این پس در چاپ اعمال می‌شود.")}
+    catch(er){showAlert(er.message)}
+  });
+}
+
+// ---------------------------------------------------------------- خطوط راهنمای دستی (خط‌کش)
+function lyGuides(){
+  if(!ly.glines||ly.glinesForm!==ly.form){
+    ly.glinesForm=ly.form;
+    const R=((FS().formLayout||{})[ly.form]||{}).root||{};
+    ly.glines=(Array.isArray(R.guides)?R.guides:[]).map(x=>({o:x.o==="v"?"v":"h",p:+x.p||0}));
+  }
+  return ly.glines;
+}
+function lyGuidesDrawUser(){
+  let box=$("#lyGLineBox");
+  if(!box){box=document.createElement("div");box.id="lyGLineBox";document.body.appendChild(box)}
+  const d=$("#lyDoc"),D=$("#lyDlg");
+  if(!d||!D||D.hidden){box.innerHTML="";return}
+  const dr=d.getBoundingClientRect(),k=lyZoom()*PX_MM;
+  box.innerHTML=lyGuides().map((g,i)=>g.o==="h"
+    ?`<i class="h" data-gli="${i}" style="left:${dr.left}px;top:${dr.top+g.p*k}px;width:${dr.width}px"></i>`
+    :`<i class="v" data-gli="${i}" style="left:${dr.left+g.p*k}px;top:${dr.top}px;height:${dr.height}px"></i>`).join("");
+}
+function lyGuidesUI(){
+  const g=lyGuides();
+  return `<details class="u-mt8" data-lygd${ly.gdOpen?" open":""}><summary class="lyh">خطوط راهنما (خط‌کش)</summary>
+    <div class="hint">یک خط راهنمای افقی یا عمودی اضافه کنید؛ المان آزاد هنگام کشیدن به آن می‌چسبد. خط را با ماوس/لمس جابه‌جا کنید و با «ذخیرهٔ راهنماها» برای این فرم نگه دارید. Alt هنگام کشیدن چسبیدن را خاموش می‌کند.</div>
+    ${g.map((x,i)=>`<div class="lyr"><span class="u-f1">${x.o==="h"?"افقی":"عمودی"} — ${faId(Math.round(x.p*10)/10)} میلی‌متر</span><button class="btn btn-del" data-ly="gd-del" data-gi="${i}">حذف</button></div>`).join("")}
+    <div class="lyr"><button class="btn" data-ly="gd-add-h">＋ افقی</button><button class="btn" data-ly="gd-add-v">＋ عمودی</button>${g.length?`<button class="btn" data-ly="gd-clear">پاک‌کردن همه</button>`:""}<button class="btn btn-main" data-ly="gd-save">ذخیرهٔ راهنماها</button></div></details>`;
+}
+function lyGuideAction(a,b){
+  const g=lyGuides();
+  if(a==="gd-add-h"||a==="gd-add-v"){
+    const d=lyRoot(),k=lyZoom()*PX_MM;let p=20;
+    if(d&&ly.sel){const dr=d.getBoundingClientRect(),r=ly.sel.getBoundingClientRect();p=a==="gd-add-h"?(r.top-dr.top)/k:(r.left-dr.left)/k}
+    g.push({o:a==="gd-add-h"?"h":"v",p:Math.max(0,Math.round(p*10)/10)});ly.gdOpen=true;lyGuidesDrawUser();lyTools();return;
+  }
+  if(a==="gd-del"){g.splice(+b.dataset.gi,1);lyGuidesDrawUser();lyTools();return}
+  if(a==="gd-clear"){g.length=0;lyGuidesDrawUser();lyTools();return}
+  if(a==="gd-save"){
+    const lay=JSON.parse(JSON.stringify(FS().formLayout||{}));
+    const L=lay[ly.form]||(lay[ly.form]={root:{order:[],hide:[],zoom:{}},grids:{},fspan:{},fhide:[],style:{},groups:[],custom:[],cols:{},labels:{},out:[],korder:{}});
+    L.root=L.root||{order:[],hide:[],zoom:{}};
+    L.root.guides=g.slice(0,40).map(x=>({o:x.o,p:x.p}));
+    api("PUT","/api/form-settings",{formLayout:lay}).then(fs=>{app.fs=fs;showAlert("خطوط راهنمای این فرم ذخیره شد.")}).catch(er=>showAlert(er.message));
+  }
+}
+// کشیدن خط راهنما (در فاز capture گرفته می‌شود تا جابه‌جایی المان شروع نشود)
+(function(){
+  document.addEventListener("pointerdown",e=>{
+    const h=e.target&&e.target.closest&&e.target.closest("#lyGLineBox i[data-gli]");if(!h)return;
+    const d=lyRoot(),g=lyGuides()[+h.dataset.gli];if(!d||!g)return;
+    const dr=d.getBoundingClientRect(),k=lyZoom()*PX_MM,max=g.o==="h"?dr.height/k:dr.width/k;
+    const mv=ev=>{const p=(g.o==="h"?(ev.clientY-dr.top):(ev.clientX-dr.left))/k;g.p=Math.max(0,Math.min(max,Math.round(p*10)/10));lyGuidesDrawUser()};
+    const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);lyTools()};
+    document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);
+    e.preventDefault();e.stopPropagation();
+  },true);
+  document.addEventListener("toggle",e=>{
+    const d=e.target&&e.target.dataset;if(!d)return;
+    if(d.lysty!==undefined)ly.styOpen=e.target.open;
+    else if(d.lyfnd!==undefined)ly.fndOpen=e.target.open;
+    else if(d.lygd!==undefined)ly.gdOpen=e.target.open;
+  },true);
+  document.addEventListener("scroll",()=>{const D=$("#lyDlg");if(D&&!D.hidden)lyGuidesDrawUser()},true);
 })();

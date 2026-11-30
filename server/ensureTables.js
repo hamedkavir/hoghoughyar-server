@@ -108,7 +108,7 @@ const DDL = [
      school_id INT UNSIGNED NOT NULL,
      reg_no VARCHAR(20) NOT NULL DEFAULT '', letter_no VARCHAR(60) NOT NULL DEFAULT '',
      req_date VARCHAR(10) NOT NULL DEFAULT '',
-     bank_code VARCHAR(10) NOT NULL DEFAULT '', bank_name VARCHAR(80) NOT NULL DEFAULT '', branch VARCHAR(120) NOT NULL DEFAULT '',
+     bank_code VARCHAR(10) NOT NULL DEFAULT '', bank_name VARCHAR(80) NOT NULL DEFAULT '', branch VARCHAR(120) NOT NULL DEFAULT '', branch_code VARCHAR(10) NOT NULL DEFAULT '',
      account VARCHAR(20) NOT NULL DEFAULT '',
      manager_code VARCHAR(30) NOT NULL DEFAULT '', manager_name VARCHAR(200) NOT NULL DEFAULT '',
      teacher_code VARCHAR(30) NOT NULL DEFAULT '', teacher_name VARCHAR(200) NOT NULL DEFAULT '',
@@ -566,6 +566,7 @@ async function ensureTables(pool) {
   if (!(await hasColumn(pool, "school_sig_changes", "manager_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN manager_nid VARCHAR(10) NOT NULL DEFAULT ''");
   if (!(await hasColumn(pool, "school_sig_changes", "teacher_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN teacher_nid VARCHAR(10) NOT NULL DEFAULT ''");
   if (!(await hasColumn(pool, "school_sig_changes", "parents_nid"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN parents_nid VARCHAR(10) NOT NULL DEFAULT ''");
+  if (!(await hasColumn(pool, "school_sig_changes", "branch_code"))) await pool.query("ALTER TABLE school_sig_changes ADD COLUMN branch_code VARCHAR(10) NOT NULL DEFAULT ''");   // v158: کد شعبه
   // مساعده: ثبت‌کننده (نام کاربر)
   if (!(await hasColumn(pool, "advances", "created_by"))) await pool.query("ALTER TABLE advances ADD COLUMN created_by VARCHAR(100) NOT NULL DEFAULT ''");
 

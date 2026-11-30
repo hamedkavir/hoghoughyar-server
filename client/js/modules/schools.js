@@ -9,7 +9,7 @@ const SC_ALIAS={code:["کدمدرسه","شمارهمدرسه","کدآموزشگ�
 const SC_TXT=new Set(["code","managerCode","managerNid","managerMobile","phone","postalCode","account"]);
 const SC_BANKS=["بانک ملی","بانک صادرات","بانک ملت","بانک سپه","بانک کشاورزی","بانک مسکن","بانک تجارت","بانک پاسارگاد","بانک رفاه"];
 const scNorm=s=>normFa(String(s==null?"":s)).replace(/[^\u0600-\u06FFa-z0-9]/gi,"");
-app.sc={tab:"list",items:[],sigs:[],q:"",sq:"",cur:null,sigSchool:null,sigCur:null};
+app.sc={tab:"list",items:[],sigs:[],q:"",sq:"",cur:null,sigSchool:null,sigCur:null,branches:[]};
 const scFull=s=>(s.managerFirst+" "+s.managerLast).trim();
 const scOpts=(k)=>[...new Set(app.sc.items.map(x=>x[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa"));
 const scDl=(id,arr)=>`<datalist id="${id}">${arr.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
@@ -36,7 +36,7 @@ function scDrawList(){
 }
 function scSigRows(){
   const q=scNorm(app.sc.sq),rows=app.sc.sigs.filter(x=>!q||scNorm([x.regNo,x.letterNo,x.reqDate,x.schoolName,x.schoolCode,x.bankName,x.branch,x.managerName,x.teacherName,x.parentsName,x.managerNid,x.teacherNid,x.parentsNid].join(" ")).includes(q));
-  $("#sc-stbody").innerHTML=rows.map(x=>`<tr class="clk" data-sgid="${x.id}"><td>${faId(esc(x.regNo))}</td><td>${faId(esc(x.reqDate))}</td><td>${esc(x.schoolName)}</td><td>${esc(x.bankName)} ${esc(x.branch)}</td><td>${esc(x.managerName)}</td><td>${esc(x.teacherName)}</td><td>${esc(x.parentsName)}</td><td class="u-nowrap"><button class="btn" data-sc="sg-open" data-id="${x.id}">ویرایش</button> <button class="btn" data-sc="sg-print" data-id="${x.id}">چاپ نامه</button></td></tr>`).join("")||`<tr><td colspan="8" class="hint">موردی ثبت نشده است. از فهرست آموزشگاه‌ها «تغییر امضاء» را بزنید.</td></tr>`;
+  $("#sc-stbody").innerHTML=rows.map(x=>`<tr class="clk" data-sgid="${x.id}"><td>${faId(esc(x.regNo))}</td><td>${faId(esc(x.reqDate))}</td><td>${esc(x.schoolName)}</td><td>${esc(x.bankName)} ${esc(x.branch)}${x.branchCode?" ("+faId(esc(x.branchCode))+")":""}</td><td>${esc(x.managerName)}</td><td>${esc(x.teacherName)}</td><td>${esc(x.parentsName)}</td><td class="u-nowrap"><button class="btn" data-sc="sg-open" data-id="${x.id}">ویرایش</button> <button class="btn" data-sc="sg-print" data-id="${x.id}">چاپ نامه</button></td></tr>`).join("")||`<tr><td colspan="8" class="hint">موردی ثبت نشده است. از فهرست آموزشگاه‌ها «تغییر امضاء» را بزنید.</td></tr>`;
 }
 function scDrawSigTab(){
   $("#wk-schools").innerHTML=`${scTabs()}<div class="card"><h2><svg class="i"><use href="#i-list"/></svg>سوابق تغییر امضاء</h2>
@@ -54,20 +54,21 @@ function scFormHtml(S){
     <div class="wk-acts"><button class="btn btn-main" data-sc="save">ذخیره</button><button class="btn" data-sc="fill-mgr">پر کردن مدیر از «پرسنل» (با کد پرسنلی)</button>${S.id?`<button class="btn" data-sc="sig" data-id="${S.id}">تغییر امضاء</button><button class="btn btn-del" data-sc="del">حذف</button>`:""}<button class="btn" data-sc="cancel">انصراف</button></div></div>`;
 }
 function scDrawForm(){$("#wk-schools").innerHTML=scTabs()+scFormHtml(app.sc.cur)}
-const scSigDefault=S=>{const own=app.sc.sigs.find(x=>x.schoolId===S.id)||{},last=own.id?own:(app.sc.sigs[0]||{});return{id:0,schoolId:S.id,regNo:"",letterNo:"",reqDate:todayJalali(),bankCode:last.bankCode||"",bankName:last.bankName||"",branch:last.branch||"",account:S.account||"",managerCode:S.managerCode||"",managerName:scFull(S),teacherCode:"",teacherName:"",parentsName:"",managerNid:own.managerNid||S.managerNid||"",teacherNid:"",parentsNid:"",notes:""}};
+const scSigDefault=S=>{const own=app.sc.sigs.find(x=>x.schoolId===S.id)||{},last=own.id?own:(app.sc.sigs[0]||{});return{id:0,schoolId:S.id,regNo:"",letterNo:"",reqDate:todayJalali(),bankCode:last.bankCode||"",bankName:last.bankName||"",branch:last.branch||"",branchCode:own.branchCode||last.branchCode||"",account:S.account||"",managerCode:S.managerCode||"",managerName:scFull(S),teacherCode:"",teacherName:"",parentsName:"",managerNid:own.managerNid||S.managerNid||"",teacherNid:"",parentsNid:"",notes:""}};
 function scDrawSig(){
   const S=app.sc.sigSchool,R=app.sc.sigCur||scSigDefault(S),hist=app.sc.sigs.filter(x=>x.schoolId===S.id);
   const f=(id,t,v,ex="",cls="")=>`<label class="f ${cls}">${t}<input id="sg-${id}" value="${esc(v==null?"":v)}" ${ex}></label>`;
   $("#wk-schools").innerHTML=`${scTabs()}<div class="card"><h2><svg class="i"><use href="#i-list"/></svg>تغییر امضاء — ${esc(S.name)} <span class="badge b-blue">${R.id?"ویرایش":"ثبت جدید"}</span></h2>
     <p class="hint u-m0b8">کد آموزشگاه: ${faId(esc(S.code))} — جنسیت/دوره: ${esc(S.gender)} ${esc(S.level)}</p>
     <div class="fgrid">${f("regNo","شمارهٔ ثبت (خودکار اگر خالی)",R.regNo,'inputmode="numeric" class="ltr"')}${f("letterNo","شمارهٔ نامه (چاپی؛ اگر خالی، شمارهٔ ثبت)",R.letterNo,'class="ltr"',"span2")}${f("reqDate","تاریخ درخواست (۱۴۰۴/۱۱/۰۶)",R.reqDate,'class="ltr" maxlength="10"')}
-      <label class="f">نام بانک (از «تعریف بانک»)<select id="sg-bankName"><option value="${esc(R.bankName||"")}">${esc(R.bankName||"— در حال خواندن بانک‌ها —")}</option></select></label>${f("bankCode","کد بانک",R.bankCode,'class="ltr"')}${f("branch","شعبه (از شعب تعریف‌شدهٔ بانک)",R.branch,'list="sg-dl-br"')}${f("account","شمارهٔ حساب (۱۳ رقم)",R.account,'class="ltr" maxlength="13" inputmode="numeric"')}
+      <label class="f">نام بانک (از «تعریف بانک»)<select id="sg-bankName"><option value="${esc(R.bankName||"")}">${esc(R.bankName||"— در حال خواندن بانک‌ها —")}</option></select></label>${f("bankCode","کد بانک",R.bankCode,'class="ltr"')}${f("branchQ","جست‌وجوی شعبه (کد یا نام)","",'list="sg-dl-brq" class="ltr" placeholder="مثلاً ۲۰۱ یا مرکزی"')}${f("branch","شعبه (از شعب تعریف‌شدهٔ بانک)",R.branch,'list="sg-dl-br"')}${f("branchCode","کد شعبه",R.branchCode,'class="ltr" maxlength="10" inputmode="numeric"')}${f("account","شمارهٔ حساب (۱۳ رقم)",R.account,'class="ltr" maxlength="13" inputmode="numeric"')}
       ${f("managerCode","کد پرسنلی مدیر",R.managerCode,'class="ltr"')}${f("managerName","نام مدیر (امضاء ثابت)",R.managerName,"","span2")}${f("managerNid","کد ملی مدیر",R.managerNid,'class="ltr" maxlength="10" inputmode="numeric"')}
       ${f("teacherCode","کد پرسنلی نمایندهٔ معلمان",R.teacherCode,'class="ltr"')}${f("teacherName","نمایندهٔ معلمان (امضاء متغیر)",R.teacherName,"","span2")}${f("teacherNid","کد ملی نمایندهٔ معلمان",R.teacherNid,'class="ltr" maxlength="10" inputmode="numeric"')}
       ${f("parentsName","نمایندهٔ انجمن اولیاء (امضاء متغیر)",R.parentsName,"","span2")}${f("parentsNid","کد ملی نمایندهٔ انجمن اولیاء",R.parentsNid,'class="ltr" maxlength="10" inputmode="numeric"')}${f("notes","توضیحات",R.notes,"","span2")}</div>
     <datalist id="sg-dl-br"></datalist>
+    <datalist id="sg-dl-brq"></datalist>
     <div class="wk-acts"><button class="btn btn-main" data-sc="sg-save">ذخیره</button><button class="btn btn-green" data-sc="sg-save-print">ذخیره و چاپ نامه</button><button class="btn" data-sc="sg-fill" data-w="manager">نام و کد ملی مدیر از کد پرسنلی</button><button class="btn" data-sc="sg-fill" data-w="teacher">نام و کد ملی نمایندهٔ معلمان از کد پرسنلی</button>${R.id?`<button class="btn btn-del" data-sc="sg-del">حذف</button>`:`<button class="btn" data-sc="sg-new">فرم خالی</button>`}<button class="btn" data-sc="back">بازگشت</button></div></div>
-    <div class="card u-mt14"><h2>سوابق این آموزشگاه (${faId(hist.length)}) <button class="btn btn-green u-ml6" data-sc="sg-xls" data-sid="${S.id}">ارسال به اکسل</button></h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>بانک و شعبه</th><th>مدیر</th><th>نمایندهٔ معلمان</th><th>نمایندهٔ انجمن اولیاء</th><th></th></tr></thead><tbody>${hist.map(x=>`<tr class="clk" data-sgid="${x.id}"><td>${faId(esc(x.regNo))}</td><td>${faId(esc(x.reqDate))}</td><td>${esc(x.bankName)} ${esc(x.branch)}</td><td>${esc(x.managerName)}</td><td>${esc(x.teacherName)}</td><td>${esc(x.parentsName)}</td><td><button class="btn" data-sc="sg-print" data-id="${x.id}">چاپ نامه</button></td></tr>`).join("")||`<tr><td colspan="7" class="hint">هنوز سابقه‌ای نیست.</td></tr>`}</tbody></table></div></div>`;
+    <div class="card u-mt14"><h2>سوابق این آموزشگاه (${faId(hist.length)}) <button class="btn btn-green u-ml6" data-sc="sg-xls" data-sid="${S.id}">ارسال به اکسل</button></h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>بانک و شعبه</th><th>مدیر</th><th>نمایندهٔ معلمان</th><th>نمایندهٔ انجمن اولیاء</th><th></th></tr></thead><tbody>${hist.map(x=>`<tr class="clk" data-sgid="${x.id}"><td>${faId(esc(x.regNo))}</td><td>${faId(esc(x.reqDate))}</td><td>${esc(x.bankName)} ${esc(x.branch)}${x.branchCode?" ("+faId(esc(x.branchCode))+")":""}</td><td>${esc(x.managerName)}</td><td>${esc(x.teacherName)}</td><td>${esc(x.parentsName)}</td><td><button class="btn" data-sc="sg-print" data-id="${x.id}">چاپ نامه</button></td></tr>`).join("")||`<tr><td colspan="7" class="hint">هنوز سابقه‌ای نیست.</td></tr>`}</tbody></table></div></div>`;
   scBankInit();
 }
 const scVal=id=>{const e=$("#"+id);return e?e.value.trim():""};
@@ -80,14 +81,25 @@ async function scBankInit(){
   sel.value=cur;await scBranchList();
 }
 async function scBranchList(){
-  const sel=$("#sg-bankName"),dl=$("#sg-dl-br");if(!sel||!dl)return;
-  const o=sel.selectedOptions[0];let list=[];
+  const sel=$("#sg-bankName"),dl=$("#sg-dl-br"),dq=$("#sg-dl-brq");
+  const o=sel&&sel.selectedOptions[0];let list=[];
   if(o&&o.dataset.id){try{list=(await api("GET",`/api/banks/${o.dataset.id}/branches?all=1`)).items||[]}catch(e){}}
-  dl.innerHTML=list.map(b=>`<option value="${esc(b.name)}">${esc("کد "+b.code)}</option>`).join("");
+  app.sc.branches=list;
+  if(dl)dl.innerHTML=list.map(b=>`<option value="${esc(b.name)}">${esc("کد "+b.code)}</option>`).join("");
+  if(dq)dq.innerHTML=list.map(b=>`<option value="${esc(b.code+" — "+b.name)}"></option>`).join("");
+}
+// v158: انتخاب شعبه از فهرست (کد یا نام) کد و نام شعبه را با هم پر می‌کند
+function scBranchPick(v){
+  const q=String(v||"").trim();if(!q)return;
+  const list=app.sc.branches||[];
+  const hit=list.find(b=>String(b.code)===q)||list.find(b=>b.name===q)||list.find(b=>q.indexOf(String(b.code)+" — ")===0)||list.find(b=>b.name&&q.indexOf(b.name)>=0);
+  if(!hit)return;
+  if($("#sg-branch"))$("#sg-branch").value=hit.name;
+  if($("#sg-branchCode"))$("#sg-branchCode").value=hit.code;
 }
 function scBankPicked(){const sel=$("#sg-bankName"),o=sel&&sel.selectedOptions[0];if(!o)return;if(o.dataset.code!=null&&$("#sg-bankCode"))$("#sg-bankCode").value=o.dataset.code;scBranchList()}
 function scReadForm(){const o={id:app.sc.cur.id||0};SC_FIELDS.forEach(([k])=>{o[k]=lat(scVal("scf-"+k))});["name","area","gender","level","schoolType","address","managerFirst","managerLast","managerType","shift","oppositeShift","notes"].forEach(k=>o[k]=scVal("scf-"+k));return o}
-function scReadSig(){const S=app.sc.sigSchool,o={schoolId:S.id};["regNo","letterNo","reqDate","bankName","bankCode","branch","account","managerCode","managerName","teacherCode","teacherName","parentsName","managerNid","teacherNid","parentsNid","notes"].forEach(k=>{const v=scVal("sg-"+k);o[k]=["regNo","letterNo","reqDate","bankCode","account","managerCode","teacherCode","managerNid","teacherNid","parentsNid"].includes(k)?lat(v):v});return o}
+function scReadSig(){const S=app.sc.sigSchool,o={schoolId:S.id};["regNo","letterNo","reqDate","bankName","bankCode","branch","branchCode","account","managerCode","managerName","teacherCode","teacherName","parentsName","managerNid","teacherNid","parentsNid","notes"].forEach(k=>{const v=scVal("sg-"+k);o[k]=["regNo","letterNo","reqDate","bankCode","branchCode","account","managerCode","teacherCode","managerNid","teacherNid","parentsNid"].includes(k)?lat(v):v});return o}
 async function scPerson(code){
   const c=lat(code).trim();if(!c){showAlert("ابتدا کد پرسنلی را وارد کنید.");return null}
   try{return await api("GET","/api/personnel/"+enc(c))}catch(e){showAlert(/not_found|404/.test(e.message)?"فردی با این کد پرسنلی پیدا نشد.":e.message);return null}
@@ -100,7 +112,7 @@ function docSigChange(R,S){ app.docCtx={...S,...R};app.docBank=R.bankName||"";  
   const coop=`<div class="d-sig">${ftx(F,"st","کارشناس تعاون")}<br><b>${ftx(F,"sn","حامد علیخانی")}</b></div>`,mgr=`<div class="d-sig">${esc(f.managerTitle)}<br><b>${esc(f.managerName)}</b></div>`;
   return `<div class="doc">${dHead(ftx(F,"bismillah","بسمه تعالی"),num,R.reqDate)}
     <h1 class="d-title">${ftx(F,"title","تغییر امضاء حساب آموزشگاه")}</h1>
-    <div class="d-sec"><h3>${ftx(F,"t1","گیرندهٔ نامه")}</h3><div class="d-fg c3">${dFl("بانک",esc(R.bankName))}${dFl("شعبه",esc(R.branch))}${dFl("نوع حساب","دولتی (سیبا)")}</div></div>
+    <div class="d-sec"><h3>${ftx(F,"t1","گیرندهٔ نامه")}</h3><div class="d-fg c3">${dFl("بانک",esc(R.bankName))}${dFl("شعبه",esc(R.branch)+(R.branchCode?" (کد "+faId(esc(R.branchCode))+")":""))}${dFl("نوع حساب","دولتی (سیبا)")}</div></div>
     <div class="d-sec"><h3>${ftx(F,"t2","مشخصات آموزشگاه")}</h3><div class="d-fg c3">${dFl("نام آموزشگاه",esc(S.name),"w2")}${dFl("کد آموزشگاه",faId(esc(S.code||"")))}${dFl("جنسیت",esc(S.gender||""))}${dFl("دوره تحصیلی",esc(S.level||""),"w2")}${dFl("شمارهٔ حساب",faId(esc(R.account||S.account||"")))}</div></div>
     <p class="d-p" style="margin-top:12px"><b>${ftx(F,"greet","با سلام و احترام")}</b></p>
     <p class="d-p">${ftx(F,"p1","خواهشمند است نسبت به تغییر امضاء حساب دولتی سیبا به نام {school} به حساب شماره {account} به شرح ذیل اقدام فرمایید.",V)}</p>
@@ -129,7 +141,7 @@ async function scImport(f){
   }catch(e){showAlert(e.message)}
 }
 // خروجی اکسل سوابق تغییر امضاء (همهٔ سوابق با جست‌وجوی جاری، یا فقط یک آموزشگاه)
-const SG_XLS=[["regNo","شمارهٔ ثبت",1],["letterNo","شمارهٔ نامه",1],["reqDate","تاریخ درخواست",1],["schoolCode","کد آموزشگاه",1],["schoolName","نام آموزشگاه"],["bankName","بانک"],["bankCode","کد بانک",1],["branch","شعبه"],["account","شمارهٔ حساب",1],
+const SG_XLS=[["regNo","شمارهٔ ثبت",1],["letterNo","شمارهٔ نامه",1],["reqDate","تاریخ درخواست",1],["schoolCode","کد آموزشگاه",1],["schoolName","نام آموزشگاه"],["bankName","بانک"],["bankCode","کد بانک",1],["branch","شعبه"],["branchCode","کد شعبه",1],["account","شمارهٔ حساب",1],
   ["managerCode","کد پرسنلی مدیر",1],["managerName","مدیر"],["managerNid","کد ملی مدیر",1],["teacherCode","کد پرسنلی نمایندهٔ معلمان",1],["teacherName","نمایندهٔ معلمان"],["teacherNid","کد ملی نمایندهٔ معلمان",1],["parentsName","نمایندهٔ انجمن اولیاء"],["parentsNid","کد ملی نمایندهٔ انجمن اولیاء",1],["notes","توضیحات"]];
 // v156: رقم کنترل کد ملی؛ نامعتبر بودن مانع ذخیره نیست، فقط هشدار با تأیید (کد ملی‌های قدیمی/خاص هم وجود دارند)
 const scNidOk=n=>{if(!/^\d{10}$/.test(n)||/^(\d)\1{9}$/.test(n))return false;let s=0;for(let i=0;i<9;i++)s+=+n[i]*(10-i);const r=s%11,c=+n[9];return r<2?c===r:c===11-r};
@@ -147,7 +159,7 @@ async function scExport(){
 (function(){
   const R=$("#wk-schools");
   R.addEventListener("input",e=>{const t=e.target;if(t.id==="sc-q"){app.sc.q=t.value;scRows()}else if(t.id==="sc-sq"){app.sc.sq=t.value;scSigRows()}});
-  R.addEventListener("change",e=>{if(e.target.id==="sg-bankName"){scBankPicked();return}if(e.target.id==="scFile"){const f=e.target.files[0];e.target.value="";if(f)scImport(f)}});
+  R.addEventListener("change",e=>{if(e.target.id==="sg-bankName"){scBankPicked();return}if(e.target.id==="sg-branchQ"||e.target.id==="sg-branch"){scBranchPick(e.target.value);return}if(e.target.id==="scFile"){const f=e.target.files[0];e.target.value="";if(f)scImport(f)}});
   R.addEventListener("click",async e=>{
     const S=app.sc,b=e.target.closest("[data-sc]"),row=e.target.closest("tr[data-scid],tr[data-sgid]");
     if(!b){

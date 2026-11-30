@@ -24,7 +24,7 @@ exports["چیدمان: فرم ناشناخته دور ریخته می‌شود �
   assert.deepStrictEqual(cleanFormLayout({ goods: "x" }), {});
 
   const L = lay({});
-  assert.deepStrictEqual(L.root, { order: [], hide: [], zoom: {} });
+  assert.deepStrictEqual(L.root, { order: [], hide: [], zoom: {}, guides: [] });   // v158: خطوط راهنمای دستی هم در root است
   assert.deepStrictEqual(L.grids, {});
   assert.deepStrictEqual(L.fspan, {});
   assert.deepStrictEqual(L.fhide, []);
