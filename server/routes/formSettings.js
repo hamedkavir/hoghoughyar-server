@@ -177,19 +177,6 @@ function cleanLayoutPresets(v) {
   }
   return out;
 }
-// v158: سبک‌های نام‌دار — یک مجموعهٔ ظاهر (کادر، پس‌زمینه، رنگ و اندازهٔ قلم، تراز…) با یک نام؛ تا ۴۰ سبک، نام یکتا
-function cleanFormStyles(v) {
-  const out = [];
-  for (const s of (Array.isArray(v) ? v : []).slice(0, 40)) {
-    if (!s || typeof s !== "object") continue;
-    const name = cs(s.name, 40);
-    if (!name || out.some((x) => x.name === name)) continue;
-    const st = cleanLyStyle(s.st);
-    if (!Object.keys(st).length) continue;
-    out.push({ name, st });
-  }
-  return out;
-}
 // v153: تاریخچهٔ چیدمان: وقتی چیدمان یک فرم عوض (یا پاک) می‌شود، نسخهٔ قبلی آن تا ۱۰ عدد نگه داشته می‌شود (حداکثر ۱٫۵ مگابایت برای هر فرم)
 function pushLayoutHistory(oldFL, newFL, hist, now) {
   const out = JSON.parse(JSON.stringify(hist && typeof hist === "object" ? hist : {}));
