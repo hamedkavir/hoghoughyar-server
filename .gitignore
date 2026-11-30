@@ -5,9 +5,11 @@ node_modules/
 backups/
 pic/
 *.sql
+!migrations/*.sql
 *.sqlite
 *.db
 *.log
+*.zip
 .DS_Store
 Thumbs.db
 !schema.sql
