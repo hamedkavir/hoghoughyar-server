@@ -6,7 +6,7 @@
    "sha256": "e038aed0f0833fdb"
   },
   "css/theme.css": {
-   "v": 156,
+   "v": 158,
    "sha256": "0606c34057d9f806"
   },
   "js/auth/permissions.js": {
@@ -122,7 +122,7 @@
    "sha256": "bf0857add8192e0b"
   },
   "js/modules/schools.js": {
-   "v": 156,
+   "v": 158,
    "sha256": "3f6a3ad3b87c53a9"
   },
   "js/modules/services.js": {
@@ -166,7 +166,7 @@
    "sha256": "1d3faafc586c22e7"
   },
   "js/print/form-designer.js": {
-   "v": 156,
+   "v": 158,
    "sha256": "3ecbbffd65b7fc09"
   },
   "js/print/forms.js": {
